@@ -1,7 +1,7 @@
 package com.examplatform.controller;
 
 import com.examplatform.dto.ApiResponse;
-import com.examplatform.model.Exam;
+import com.examplatform.entity.Exam;
 import com.examplatform.service.ExamService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
