@@ -1,4 +1,4 @@
-package com.examplatform.model;
+package com.examplatform.entity;
 
 import jakarta.persistence.*;
 import lombok.*;

@@ -1,6 +1,6 @@
 package com.examplatform.service;
 
-import com.examplatform.model.Exam;
+import com.examplatform.entity.Exam;
 import com.examplatform.repository.ExamRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

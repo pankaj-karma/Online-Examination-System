@@ -1,13 +1,11 @@
 -- =============================================================================
--- SYSTEM DATA SCHEMA
--- Target: MySQL 8.0+
--- Description: Core schema perfectly mapped to JPA Entities (v2)
+-- MASTER SYSTEM SCHEMA (01_schema.sql)
+-- Target: MySQL 8.0+ | Enterprise Multi-Tenant SaaS Edition
 -- =============================================================================
 
 CREATE DATABASE IF NOT EXISTS online_exam_db;
 USE online_exam_db;
 
--- 1. DROP EXISTING TABLES (Reverse Dependency Order)
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS cheating_flags;
 DROP TABLE IF EXISTS answers;
@@ -24,20 +22,22 @@ DROP TABLE IF EXISTS question_bank;
 DROP TABLE IF EXISTS users;
 SET FOREIGN_KEY_CHECKS = 1;
 
--- 2. USERS & IDENTITY
+-- 1. USERS & SAAS TENANT IDENTITY
 CREATE TABLE users (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     email VARCHAR(255) UNIQUE NOT NULL,
     password VARCHAR(255) NOT NULL,
     full_name VARCHAR(255) NOT NULL,
-    role VARCHAR(50) NOT NULL, -- ADMIN, EXAMINER, MODERATOR, STUDENT
+    role VARCHAR(50) NOT NULL, -- SUPER_ADMIN, ORG_ADMIN, EXAMINER, STUDENT
+    verification_status VARCHAR(50) NOT NULL DEFAULT 'APPROVED', -- PENDING, APPROVED, REJECTED, SUSPENDED
+    organization_name VARCHAR(255),
     roll_number VARCHAR(100) UNIQUE,
     must_change_password BOOLEAN DEFAULT FALSE,
     created_at DATETIME,
     updated_at DATETIME
 );
 
--- 3. CENTRAL QUESTION BANK 
+-- 2. CENTRAL QUESTION BANK
 CREATE TABLE question_bank (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     question_text TEXT NOT NULL,
@@ -76,7 +76,7 @@ CREATE TABLE question_bank_test_cases (
     FOREIGN KEY (question_bank_id) REFERENCES question_bank(id) ON DELETE CASCADE
 );
 
--- 4. EXAM TEMPLATES (BLUEPRINTS)
+-- 3. EXAM TEMPLATES
 CREATE TABLE exam_templates (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
@@ -105,7 +105,7 @@ CREATE TABLE template_questions (
     FOREIGN KEY (question_bank_id) REFERENCES question_bank(id) ON DELETE RESTRICT
 );
 
--- 5. LIVE EXAMS & INSTANCE QUESTIONS
+-- 4. LIVE EXAMS & INSTANCE QUESTIONS
 CREATE TABLE exams (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     title VARCHAR(255) NOT NULL,
@@ -163,12 +163,12 @@ CREATE TABLE exam_assigned_students (
     FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
--- 6. ATTEMPTS, ANSWERS & PROCTORING
+-- 5. ATTEMPTS, SUBMISSIONS & PROCTORING LOGS
 CREATE TABLE attempts (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     exam_id BIGINT NOT NULL,
     student_id BIGINT NOT NULL,
-    status VARCHAR(50) NOT NULL, -- IN_PROGRESS, SUBMITTED, AUTO_SUBMITTED
+    status VARCHAR(50) NOT NULL,
     started_at DATETIME NOT NULL,
     submitted_at DATETIME,
     last_saved_at DATETIME,
