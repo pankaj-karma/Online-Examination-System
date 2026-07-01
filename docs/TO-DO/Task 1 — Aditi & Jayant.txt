@@ -1,0 +1,827 @@
+# 📌 Task 1 — Aditi (Backend Authentication Module)
+
+## Objective
+
+Develop the complete Authentication Module in Spring Boot.
+
+---
+
+## Branch
+
+```bash
+git clone https://github.com/aaupatel/Online-Examination-System.git
+
+cd Online-Examination-System
+
+git checkout develop
+
+git pull origin develop
+
+git checkout -b feature/backend-authentication
+```
+
+---
+
+# Technology
+
+* Java 21
+* Spring Boot 3
+* Spring Security
+* JWT
+* Spring Data JPA
+* MySQL
+* BCrypt
+
+---
+
+# Package Structure
+
+```
+com.examplatform
+
+controller
+    auth
+
+service
+    interfaces
+    impl
+
+repository
+
+entity
+
+dto
+    request
+    response
+
+security
+    config
+    jwt
+    filter
+    service
+
+exception
+
+validator
+```
+
+---
+
+# Create These Classes
+
+```
+AuthController
+
+AuthService
+
+AuthServiceImpl
+
+UserRepository
+
+JwtUtil
+
+JwtFilter
+
+SecurityConfig
+
+CustomUserDetailsService
+
+LoginRequest
+
+LoginResponse
+
+ChangePasswordRequest
+
+ProfileResponse
+
+ApiResponse
+```
+
+---
+
+# Authentication Flow
+
+```
+User
+
+↓
+
+Login
+
+↓
+
+Validate Email
+
+↓
+
+Validate Password
+
+↓
+
+Generate JWT
+
+↓
+
+Return Token
+
+↓
+
+Frontend stores Token
+
+↓
+
+Every API
+
+↓
+
+Authorization Header
+
+↓
+
+JWT Filter
+
+↓
+
+Security Context
+
+↓
+
+Controller
+```
+
+---
+
+# APIs to Develop
+
+---
+
+# 1 Login
+
+```
+POST
+
+/api/auth/login
+```
+
+Request
+
+```json
+{
+    "email":"faculty@testnexus.com",
+    "password":"TestNexus@123",
+    "role":"faculty"
+}
+```
+
+Success Response
+
+```json
+{
+    "success":true,
+    "message":"Login Successful",
+    "data":{
+        "token":"jwt-token",
+        "type":"Bearer",
+        "expiresIn":86400,
+        "user":{
+            "id":2,
+            "name":"Faculty Demo",
+            "email":"faculty@testnexus.com",
+            "role":"faculty",
+            "mustChangePassword":false,
+            "canEditProfile":false,
+            "dept":"Computer Science",
+            "subject":"Data Structures"
+        }
+    }
+}
+```
+
+Errors
+
+### Wrong Password
+
+```json
+{
+    "success":false,
+    "message":"Incorrect Password"
+}
+```
+
+---
+
+### User Not Found
+
+```json
+{
+    "success":false,
+    "message":"User Not Found"
+}
+```
+
+---
+
+### Invalid Role
+
+```json
+{
+    "success":false,
+    "message":"Invalid Role"
+}
+```
+
+---
+
+# 2 Change Password
+
+```
+POST
+
+/api/auth/change-password
+```
+
+Header
+
+```
+Authorization
+
+Bearer token
+```
+
+Request
+
+```json
+{
+    "currentPassword":"TestNexus@123",
+    "newPassword":"NewPassword@123"
+}
+```
+
+Success
+
+```json
+{
+    "success":true,
+    "message":"Password Changed Successfully"
+}
+```
+
+---
+
+# 3 Logout
+
+```
+POST
+
+/api/auth/logout
+```
+
+Header
+
+```
+Authorization
+
+Bearer token
+```
+
+Success
+
+```json
+{
+    "success":true,
+    "message":"Logout Successful"
+}
+```
+
+---
+
+# 4 Profile
+
+```
+GET
+
+/api/profile
+```
+
+Header
+
+```
+Bearer Token
+```
+
+Success
+
+```json
+{
+    "success":true,
+    "data":{
+        "id":2,
+        "name":"Faculty Demo",
+        "email":"faculty@testnexus.com",
+        "role":"faculty"
+    }
+}
+```
+
+---
+
+# Database
+
+Use only
+
+```
+users
+```
+
+table.
+
+---
+
+# Postman Collection
+
+She must create one folder.
+
+```
+Authentication
+```
+
+Requests
+
+```
+Login
+
+Logout
+
+Change Password
+
+Profile
+```
+
+All requests must pass.
+
+---
+
+# Validation
+
+Email Required
+
+Password Required
+
+Role Required
+
+JWT Required
+
+BCrypt
+
+No plain passwords.
+
+---
+
+# Testing Checklist
+
+```
+✓ Correct Login
+
+✓ Wrong Password
+
+✓ Wrong Email
+
+✓ Wrong Role
+
+✓ Expired JWT
+
+✓ Missing JWT
+
+✓ Change Password
+
+✓ Logout
+
+✓ Access Protected API
+```
+
+---
+
+# Before Commit
+
+Run
+
+```bash
+mvn clean install
+
+mvn spring-boot:run
+```
+
+No errors.
+
+---
+
+Commit
+
+```bash
+git add .
+
+git commit -m "feat: Completed Authentication Backend"
+
+git push origin feature/backend-authentication
+```
+
+---
+
+Pull Request
+
+```
+feature/backend-authentication
+
+↓
+
+develop
+```
+
+---
+
+# Deliverables
+
+* Authentication Module
+* JWT
+* BCrypt
+* Spring Security
+* Postman Tested
+* Documentation Updated
+
+---
+
+# 📌 Task 2 — Jayant (Frontend Authentication Module)
+
+---
+
+## Clone
+
+```bash
+git clone https://github.com/aaupatel/Online-Examination-System.git
+
+cd Online-Examination-System
+
+git checkout develop
+
+git pull origin develop
+
+git checkout -b feature/frontend-authentication
+```
+
+---
+
+# Folder Structure
+
+```
+src
+
+pages
+
+auth
+
+components
+
+auth
+
+context
+
+services
+
+hooks
+
+types
+
+utils
+
+routes
+```
+
+---
+
+# Create
+
+Pages
+
+```
+LoginPage
+
+ChangePasswordPage
+```
+
+---
+
+Components
+
+```
+LoginForm
+
+PasswordInput
+
+ProtectedRoute
+
+Loader
+
+ErrorMessage
+```
+
+---
+
+Services
+
+```
+authService.ts
+```
+
+Functions
+
+```
+login()
+
+logout()
+
+changePassword()
+
+getProfile()
+```
+
+---
+
+Context
+
+```
+AuthContext
+```
+
+Store
+
+```
+User
+
+Role
+
+Token
+
+Loading
+
+Login()
+
+Logout()
+```
+
+---
+
+Routes
+
+```
+/
+
+↓
+
+Login
+
+↓
+
+Dashboard
+
+↓
+
+Protected Routes
+```
+
+---
+
+# Login Flow
+
+```
+Login Page
+
+↓
+
+Enter Email
+
+↓
+
+Enter Password
+
+↓
+
+Select Role
+
+↓
+
+Call Backend
+
+↓
+
+Receive JWT
+
+↓
+
+Store JWT
+
+↓
+
+Store User
+
+↓
+
+Redirect Dashboard
+```
+
+---
+
+# Axios Request
+
+```
+POST
+
+/api/auth/login
+```
+
+Body
+
+```json
+{
+    "email":"faculty@testnexus.com",
+    "password":"TestNexus@123",
+    "role":"faculty"
+}
+```
+
+---
+
+Success
+
+Store
+
+```
+localStorage
+
+token
+
+user
+
+role
+```
+
+---
+
+Logout
+
+```
+Remove
+
+token
+
+user
+
+role
+```
+
+---
+
+Protected Routes
+
+```
+If Token Exists
+
+↓
+
+Allow
+
+Else
+
+↓
+
+Redirect Login
+```
+
+---
+
+# Form Validation
+
+Email
+
+Required
+
+Valid Email
+
+---
+
+Password
+
+Required
+
+Minimum 6 Characters
+
+---
+
+Role
+
+Required
+
+---
+
+Loading
+
+Disable Login Button
+
+---
+
+Errors
+
+Display Backend Error Message
+
+---
+
+# UI
+
+Responsive
+
+Mobile
+
+Tablet
+
+Desktop
+
+---
+
+# Testing
+
+```
+✓ Login
+
+✓ Logout
+
+✓ Refresh Page
+
+✓ Token Storage
+
+✓ Protected Route
+
+✓ Unauthorized Access
+
+✓ Change Password Screen
+```
+
+---
+
+Commit
+
+```bash
+git add .
+
+git commit -m "feat: Completed Frontend Authentication"
+
+git push origin feature/frontend-authentication
+```
+
+---
+
+Pull Request
+
+```
+feature/frontend-authentication
+
+↓
+
+develop
+```
+
+---
+
+# Integration Contract (Must Follow)
+
+Both developers **must not invent request/response formats**. The backend and frontend should use exactly this contract:
+
+### Login Request
+
+```json
+{
+  "email": "faculty@testnexus.com",
+  "password": "TestNexus@123",
+  "role": "faculty"
+}
+```
+
+### Login Success Response
+
+```json
+{
+  "success": true,
+  "message": "Login Successful",
+  "data": {
+    "token": "jwt-token",
+    "type": "Bearer",
+    "expiresIn": 86400,
+    "user": {
+      "id": 2,
+      "name": "Faculty Demo",
+      "email": "faculty@testnexus.com",
+      "role": "faculty",
+      "mustChangePassword": false,
+      "canEditProfile": false
+    }
+  }
+}
+```
