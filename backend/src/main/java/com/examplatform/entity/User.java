@@ -1,17 +1,15 @@
 package com.examplatform.entity;
 
 import jakarta.persistence.*;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-import lombok.AllArgsConstructor;
-
+import lombok.*;
 import java.time.Instant;
 
+@Entity
+@Table(name = "users")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Entity
-@Table(name = "users")
+@Builder
 public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -54,8 +52,6 @@ public class User {
         createdAt = Instant.now();
         updatedAt = Instant.now();
         if (verificationStatus == null) {
-            // Students and regular users default to approved; Org Admins must be explicitly
-            // set to PENDING on register
             verificationStatus = VerificationStatus.APPROVED;
         }
     }
