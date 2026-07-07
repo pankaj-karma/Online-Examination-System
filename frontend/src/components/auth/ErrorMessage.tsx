@@ -3,24 +3,12 @@ interface ErrorMessageProps {
 }
 
 const ErrorMessage = ({ message }: ErrorMessageProps) => {
-  if (!message) {
-    return null;
-  }
+  if (!message) return null;
 
   return (
     <div
-      className="auth-error"
       role="alert"
-      style={{
-        color: "#dc2626",
-        backgroundColor: "#fee2e2",
-        border: "1px solid #fecaca",
-        padding: "10px",
-        borderRadius: "6px",
-        marginTop: "10px",
-        marginBottom: "15px",
-        fontSize: "14px",
-      }}
+      className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
     >
       {message}
     </div>
