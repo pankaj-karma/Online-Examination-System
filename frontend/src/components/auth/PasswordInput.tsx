@@ -16,7 +16,7 @@ const PasswordInput = ({
   const [showPassword, setShowPassword] = useState(false);
 
   return (
-    <div className="password-input-container">
+    <div className="relative">
       <input
         type={showPassword ? "text" : "password"}
         value={value}
@@ -27,12 +27,13 @@ const PasswordInput = ({
             onEnter();
           }
         }}
+        className="w-full rounded-lg border border-slate-300 px-4 py-3 pr-20 focus:outline-none focus:ring-2 focus:ring-blue-500"
       />
 
       <button
         type="button"
-        className="password-toggle-btn"
         onClick={() => setShowPassword((prev) => !prev)}
+        className="absolute right-4 top-1/2 -translate-y-1/2 text-blue-600 font-medium hover:text-blue-700"
       >
         {showPassword ? "Hide" : "Show"}
       </button>
