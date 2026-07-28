@@ -52,32 +52,6 @@ To keep communications highly consistent, all backend responses must wrap within
 
 ### 1. Verification & Security Gateways (`/api/auth/*`)
 
-#### `POST /auth/register`
-
-Creates an active identity inside the system database profile network.
-
-* **Payload Request Model:**
-```json
-{
-  "fullName": "Pankaj Student",
-  "email": "pankaj@student.cdac.in",
-  "password": "secure_password123",
-  "role": "STUDENT",
-  "rollNumber": "STU1001"
-}
-```
-
-* **Payload Response Packet (201 Created):**
-```json
-{
-  "status": "SUCCESS",
-  "message": "User registered successfully.",
-  "data": { "id": 2, "email": "pankaj@student.cdac.in" }
-}
-```
-
----
-
 #### `POST /auth/login`
 
 Validates identity credentials to establish a secure browser access token session.

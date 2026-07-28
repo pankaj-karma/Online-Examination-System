@@ -1,22 +1,25 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
-import Navbar from './components/Navbar';
-import DashboardPage from './pages/DashboardPage';
-import LoginPage from "./pages/auth/LoginPage";
+import React from 'react';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { ExamProvider } from './context/ExamContext';
+import AppRoutes from './routes/AppRoutes';
+
+function DataErrorBanner() {
+  const { dataError } = useAuth();
+  if (!dataError) return null;
+  return (
+    <div className="fixed top-0 left-0 right-0 z-9999 bg-danger text-white text-center text-[13px] px-4 py-2 font-[inherit]">
+      Couldn't load live data from the TestNexus server ({dataError}) — showing sample content instead.
+    </div>
+  );
+}
 
 export default function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
-        <div className="min-h-screen bg-slate-50">
-          <Navbar />
-          <Routes>
-            <Route path="/" element={<div className="text-center py-32 font-bold text-2xl text-slate-400">Landing Page Placeholder</div>} />
-            <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="/login" element={<LoginPage />} />
-          </Routes>
-        </div>
-      </BrowserRouter>
+      <ExamProvider>
+        <DataErrorBanner />
+        <AppRoutes />
+      </ExamProvider>
     </AuthProvider>
   );
 }

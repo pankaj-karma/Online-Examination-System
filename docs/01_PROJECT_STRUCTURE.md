@@ -3,8 +3,7 @@
 
 Version : 1.0
 
-Last Updated :
-Project : Online Examination Platform
+Project: TestNexus – Online Examination Platform
 
 ---
 
@@ -21,13 +20,16 @@ Every team member must follow this document before creating any new file or writ
 # Project Repository Structure
 
 ```
-
 Online-Examination-System
-
-├── backend
-├── frontend
-├── docs
-├── .github
+│
+├── backend/
+├── frontend/
+├── docs/
+│   ├── database/
+│   ├── workflow/
+│   └── postman/
+│
+├── .github/
 ├── README.md
 └── .gitignore
 
@@ -98,40 +100,33 @@ Examples
 # Backend Folder Structure
 
 ```
-
 backend
-
-src
-
-main
-
-java
-
-com.examplatform
-
-config
-
-controller
-
-dto
-
-entity
-
-repository
-
-service
-
-service/impl
-
-security
-
-exception
-
-util
-
-validator
-
-resources
+└── src
+    └── main
+        ├── java
+        │   └── com.examplatform
+        │       ├── config
+        │       ├── controller
+        │       ├── dto
+        │       │     ├── request
+        │       │     └── response
+        │       ├── entity
+        │       ├── repository
+        │       ├── security
+        │       │     ├── config
+        │       │     ├── filter
+        │       │     ├── handler
+        │       │     ├── jwt
+        │       │     └── service
+        │       ├── service
+        │       │     ├── interfaces
+        │       │     └── impl
+        │       ├── exception
+        │       ├── util
+        │       └── validator
+        │
+        └── resources
+              └── application.properties
 
 ```
 
@@ -233,11 +228,11 @@ Question.java
 
 Contains
 
-Request DTO
+Request DTOs
 
-Response DTO
+Response DTOs
 
-Never expose Entity directly to the frontend.
+API Payload Objects
 
 ---
 
@@ -245,15 +240,12 @@ Never expose Entity directly to the frontend.
 
 Contains
 
-Spring Security
-
-JWT
-
-Filters
-
-Authentication
-
-Authorization
+JWT Generation
+JWT Validation
+Authentication Filter
+Spring Security Configuration
+Authentication Entry Point
+Access Denied Handler
 
 ---
 
@@ -263,9 +255,9 @@ Contains
 
 Global Exception Handler
 
-Custom Exceptions
+Custom Buisness Exceptions
 
-Error Responses
+Standard Error Responses
 
 ---
 
@@ -294,30 +286,20 @@ Contains custom validation classes.
 # Frontend Folder Structure
 
 ```
-
 frontend
-
-src
-
-assets
-
-components
-
-pages
-
-services
-
-context
-
-hooks
-
-types
-
-utils
-
-styles
-
-routes
+└── src
+    ├── assets
+    ├── components
+    ├── context
+    ├── hooks
+    ├── layouts
+    ├── pages
+    ├── routes
+    ├── services
+    ├── types
+    ├── utils
+    ├── App.tsx
+    └── main.tsx
 
 ```
 
@@ -754,32 +736,5 @@ Before creating a Pull Request, verify
 
 ---
 
-# Future Packages
-
-The following packages will be added as development progresses.
-
-```
-
-compiler
-
-notification
-
-certificate
-
-analytics
-
-mail
-
-scheduler
-
-logging
-
-proctoring
-
-```
-
-These packages should only be created when their implementation begins.
-
----
 
 End of Document
