@@ -30,7 +30,7 @@ export default function ExamConfig() {
   const { exams, allQ, modal, deleteExamId, bulkExamId, editExamId } = state;
   const examForm = state.examForm;
   const mcqQ = byType(allQ, 'mcq') as MCQQuestion[], codingQ = byType(allQ, 'coding') as CodingQuestion[],
-        sqlQ = byType(allQ, 'sql') as SqlQuestion[], webQ = byType(allQ, 'webdev') as WebDevQuestion[];
+    sqlQ = byType(allQ, 'sql') as SqlQuestion[], webQ = byType(allQ, 'webdev') as WebDevQuestion[];
   const [saving, setSaving] = useState(false);
   const [formErr, setFormErr] = useState('');
   const [busyId, setBusyId] = useState<number | null>(null); // per-row action in flight (close/open/delete/toggle)
@@ -41,12 +41,26 @@ export default function ExamConfig() {
 
   const openCreate = () => dispatch({ type: 'SET', payload: { modal: 'create-exam', examForm: blankForm, editExamId: null } });
 
+  const formatTime = (value?: string | null) => {
+    if (!value) return "";
+    const d = new Date(value);
+    return d.toLocaleTimeString("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    });
+  };
+
   const openEdit = (e: Exam) => {
     dispatch({
       type: 'SET', payload: {
         modal: 'create-exam', editExamId: e.id,
         examForm: {
-          title: e.title, mode: e.mode, duration: e.duration, date: e.date || '', startTime: e.startTime || '', endTime: e.endTime || '',
+          title: e.title, mode: e.mode, duration: e.duration, date: e.date || '',
+          startTime: formatTime(e.startTime),
+          endTime: formatTime(e.endTime),
+          // startTime: e.startTime ? new Date(e.startTime).toISOString().substring(11, 16) : '',
+          // endTime: e.endTime ? new Date(e.endTime).toISOString().substring(11, 16) : '',
           instructions: e.instructions || '', showResult: e.showResult !== false, isFinalExam: !!e.isFinalExam,
           webcamEnabled: e.webcamEnabled !== false, maxTabSwitches: e.maxTabSwitches ?? 5, randomizeQ: !!e.randomizeQ, randomizeOpts: !!e.randomizeOpts,
           mcqIds: (e.mcqQ || []).map(q => q.id), codingIds: (e.codingP || []).map(q => q.id),
@@ -56,10 +70,9 @@ export default function ExamConfig() {
     });
   };
 
-  const buildExamObj = (): Partial<Exam> => {
-    const f = examForm!;
+  const buildExamObj = (f: ExamFormState): Partial<Exam> => {
     return {
-      title: f.title, mode: f.mode, duration: f.duration || 75,
+      title: f.title.trim(), mode: f.mode, duration: f.duration || 75,
       startTime: f.date && f.startTime ? `${f.date}T${f.startTime}:00` : null,
       endTime: f.date && f.endTime ? `${f.date}T${f.endTime}:00` : null,
       showResult: f.showResult !== false, isFinalExam: !!f.isFinalExam,
@@ -72,18 +85,119 @@ export default function ExamConfig() {
   };
 
   const persist = async (submitForApproval: boolean) => {
-    if (!examForm?.title) return;
-    if (
-      examForm.date &&
-      examForm.startTime &&
-      examForm.endTime &&
-      examForm.startTime >= examForm.endTime
-    ) {
+    if (!examForm) return;
+    setFormErr("");
+    const title = examForm.title.trim();
+    if (!title) {
+      setFormErr("Exam title is required.");
+      return;
+    }
+    if (title.length > 100) {
+      setFormErr("Exam title cannot exceed 100 characters.");
+      return;
+    }
+    const start = new Date(`${examForm.date}T${examForm.startTime}:00`);
+    const end = new Date(`${examForm.date}T${examForm.endTime}:00`);
+    if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+      setFormErr("Please select valid date and time.");
+      return;
+    }
+    if (start >= end) {
       setFormErr("End time must be later than start time.");
       return;
     }
-    setSaving(true); setFormErr('');
-    const exam = buildExamObj();
+
+    const exists = exams.some(e =>
+      e.id !== editExamId &&
+      e.title.trim().toLowerCase() === title.toLowerCase()
+    );
+    if (exists) {
+      setFormErr("An exam with this title already exists.");
+      return;
+    }
+    if (
+      examForm.duration < 15 ||
+      examForm.duration > 300
+    ) {
+      setFormErr("Duration must be between 15 and 300 minutes.");
+      return;
+    }
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const selected = new Date(examForm.date);
+    selected.setHours(0, 0, 0, 0);
+    if (examForm.date && selected < today) {
+      setFormErr("Exam date cannot be in the past.");
+      return;
+    }
+    if (examForm.date && examForm.startTime) {
+      const now = new Date();
+      const selectedDate = new Date(examForm.date);
+      selectedDate.setHours(0, 0, 0, 0);
+      const currentDate = new Date();
+      currentDate.setHours(0, 0, 0, 0);
+      if (selectedDate.getTime() === currentDate.getTime()) {
+        const [hours, minutes] = examForm.startTime.split(":").map(Number);
+        const startDateTime = new Date();
+        startDateTime.setHours(hours, minutes, 0, 0);
+        if (startDateTime <= now) {
+          setFormErr("Start time must be later than the current time.");
+          return;
+        }
+      }
+    }
+    const totalQuestions =
+      examForm.mcqIds.length +
+      examForm.codingIds.length +
+      examForm.sqlIds.length +
+      examForm.webIds.length;
+    if (totalQuestions === 0) {
+      setFormErr("Please select at least one question.");
+      return;
+    }
+    if (examForm.mode === "mcq" && examForm.mcqIds.length === 0) {
+      setFormErr("Please select at least one MCQ question.");
+      return;
+    }
+
+    if (examForm.mode === "coding" && examForm.codingIds.length === 0) {
+      setFormErr("Please select at least one coding problem.");
+      return;
+    }
+
+    if (examForm.mode === "sql" && examForm.sqlIds.length === 0) {
+      setFormErr("Please select at least one SQL problem.");
+      return;
+    }
+
+    if (examForm.mode === "webdev" && examForm.webIds.length === 0) {
+      setFormErr("Please select at least one Web Development problem.");
+      return;
+    }
+
+    if (examForm.mode === "both") {
+      if (
+        examForm.mcqIds.length === 0 ||
+        examForm.codingIds.length === 0
+      ) {
+        setFormErr("MCQ + Coding exams require at least one MCQ and one Coding question.");
+        return;
+      }
+    }
+
+    if (examForm.mode === "all") {
+      if (
+        examForm.mcqIds.length === 0 ||
+        examForm.codingIds.length === 0 ||
+        examForm.sqlIds.length === 0 ||
+        examForm.webIds.length === 0
+      ) {
+        setFormErr("All Sections exams require at least one question from every section.");
+        return;
+      }
+    }
+    setSaving(true);
+    const exam = buildExamObj(examForm);
     const res = editExamId ? await updateExam(editExamId, exam, { submitForApproval }) : await createExam(exam, { submitForApproval });
     setSaving(false);
     if (!res.success) { setFormErr(res.error || 'Could not save the exam.'); return; }
@@ -138,7 +252,32 @@ export default function ExamConfig() {
                   <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground font-semibold">{e.title}{e.isFinalExam && <Badge cls="b-red" style={{ marginLeft: 6 }}>🏁 Final</Badge>}</td>
                   <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground"><Badge cls="b-purple">{e.mode}</Badge></td>
                   <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">{e.duration}m</td>
-                  <td className="px-3.5 py-2.5 border-t border-line text-[11px] text-muted font-mono">{e.startTime && e.endTime ? `${e.startTime}–${e.endTime}` : '—'}</td>
+                  <td className="px-3.5 py-2.5 border-t border-line text-[11px] text-muted font-mono">
+                    {e.startTime && e.endTime ? (
+                      <>
+                        <div>
+                          {new Date(e.startTime).toLocaleDateString("en-IN", {
+                            day: "2-digit",
+                            month: "short",
+                            year: "numeric",
+                          })}
+                        </div>
+
+                        <div>
+                          {new Date(e.startTime).toLocaleTimeString("en-IN", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                          {" - "}
+                          {new Date(e.endTime).toLocaleTimeString("en-IN", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </div>
+                      </>
+                    ) : (
+                      "—"
+                    )}</td>
                   <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground"><Badge cls={e.showResult ? 'b-green' : 'b-red'}>{e.showResult ? 'Visible' : 'Hidden'}</Badge></td>
                   <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">
                     {e.status === 'pending_approval' && <Badge cls="b-yellow">⏳ Pending</Badge>}
@@ -182,14 +321,20 @@ export default function ExamConfig() {
 
       {deleteExamId && (
         <div className="fixed inset-0 bg-[rgba(22,58,94,.32)] backdrop-blur-[5px] z-500 flex items-center justify-center p-4.5"><div className="bg-surface border border-line-strong rounded-[18px] p-7 max-h-[88vh] overflow-y-auto shadow-card-xl w-90 text-center">
-          <div className="text-[44px] mb-3">⚠️Delete</div>
-          <div className="font-display text-[17px] font-bold text-secondary mb-2">Delete this exam?</div>
-          <div className="text-[13px] text-muted mb-5">This cannot be undone.</div>
-          <div className="flex gap-2 justify-center">
-            <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-[rgba(224,69,94,.08)] text-danger border border-[rgba(224,69,94,.22)] hover:bg-[rgba(224,69,94,.16)] disabled:opacity-45 disabled:cursor-not-allowed" disabled={busyId === deleteExamId} onClick={doDelete}>{busyId === deleteExamId ? 'Deleting…' : 'Yes, Delete'}</button>
-            <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET', payload: { deleteExamId: null } })}>Cancel</button>
+          <div className="text-[44px] mb-3">⚠️</div>
+          <div className="font-display text-[17px] font-bold text-danger mb-2">
+            Delete this exam?
           </div>
-        </div></div>
+          <div className="text-[13px] text-muted mb-5">
+            This cannot be undone — the exam and exam data will be permanently removed.
+          </div>
+          <div className="flex gap-2 justify-center">
+            <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-[rgba(224,69,94,.08)] text-danger border border-[rgba(224,69,94,.22)] hover:bg-[rgba(224,69,94,.16)] cursor-pointer px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={busyId === deleteExamId} onClick={doDelete}>{busyId === deleteExamId ? 'Deleting…' : 'Yes, Delete'}</button>
+            <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary cursor-pointer px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET', payload: { deleteExamId: null } })}>Cancel</button>
+          </div>
+
+        </div>
+        </div>
       )}
 
       {bulkExamId && (
@@ -201,7 +346,7 @@ export default function ExamConfig() {
       )}
 
       {modal === 'create-exam' && examForm && (
-        <Modal title={modal === "create-exam" ? "📝 Create New Exam" : "✏️ Edit Exam" } onClose={() => dispatch({ type: 'SET', payload: { modal: null } })} width={560}>
+        <Modal title={modal === "create-exam" ? "📝 Create New Exam" : "✏️ Edit Exam"} onClose={() => dispatch({ type: 'SET', payload: { modal: null } })} width={560}>
           {formErr && <div className="bg-[rgba(249,69,96,0.08)] border border-[rgba(249,69,96,0.2)] rounded-lg px-3.25 py-2 mb-3 text-[12.5px] text-danger">⚠️ {formErr}</div>}
           <div className="mb-3.5"><label className="block text-[11.5px] text-muted mb-1.5 font-semibold tracking-[.2px]">Exam Title</label><input className="w-full bg-surface-2 border border-line-strong rounded-[10px] px-3.5 py-2.5 text-foreground font-sans text-[13px] outline-none transition-all duration-200 placeholder:text-faint focus:border-primary focus:bg-surface focus:ring-[3px] focus:ring-[rgba(43,127,184,.12)]" value={examForm.title || ''} onChange={e => setForm({ title: e.target.value })} placeholder="Mid-Semester CS Exam" /></div>
           <div className="mb-3.5"><label className="block text-[11.5px] text-muted mb-1.5 font-semibold tracking-[.2px]">Exam Mode</label>
@@ -250,7 +395,7 @@ export default function ExamConfig() {
                 <input type="checkbox" checked={examForm.webcamEnabled !== false} onChange={e => setForm({ webcamEnabled: e.target.checked })} className="w-auto mt-0.5" />
                 <span><strong>Webcam monitoring</strong><br /><span className="text-[11px] text-muted">Take snapshots every 30 seconds and flag face violations during the exam</span></span>
               </label>
-              
+
               <label className="flex items-start gap-1.75 cursor-pointer text-[12.5px] text-foreground">
                 <input type="checkbox" checked={!!examForm.randomizeQ} onChange={e => setForm({ randomizeQ: e.target.checked })} className="w-auto mt-0.5" />
                 <span><strong>Randomize question order</strong><br /><span className="text-[11px] text-muted">Shuffle questions per student so each attempt has a different order</span></span>
@@ -314,7 +459,7 @@ function QuestionPicker<T extends { id: number }>({ label, field, items, examFor
           : items.map(q => (
             <label key={q.id} className="flex items-start gap-1.75 px-0.5 py-1.25 cursor-pointer border-b border-line text-xs">
               <input type="checkbox" checked={selected.includes(q.id)} onChange={() => dispatch({ type: 'TOGGLE_EXAM_Q', field, id: q.id })} className="w-auto mt-0.5" />
-              <span className="flex-1">{render(q)}</span>
+              <span className="flex-1 text-foreground">{render(q)}</span>
             </label>
           ))}
       </div>
@@ -399,7 +544,7 @@ function BulkUploadModal({ exam, onSaved, onClose }: { exam: Exam | undefined; o
       </div>
 
       <div className="font-bold text-xs mb-2 text-secondary">1. Download the sheet</div>
-      <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary w-full justify-center disabled:opacity-45 disabled:cursor-not-allowed mb-4.5" onClick={() => downloadExamMCQTemplate(exam)}>
+      <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary w-full justify-center mb-4.5 cursor-pointer px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => downloadExamMCQTemplate(exam)}>
         <i className="ti ti-download" aria-hidden="true" /> Download Excel{currentCount > 0 ? ' with existing questions' : ' template'}
       </button>
 
@@ -411,7 +556,7 @@ function BulkUploadModal({ exam, onSaved, onClose }: { exam: Exam | undefined; o
         className="hidden"
         onChange={e => handleFile(e.target.files?.[0])}
       />
-      <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 w-full justify-center disabled:opacity-45 disabled:cursor-not-allowed" disabled={busy} onClick={() => fileRef.current?.click()}>
+      <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 w-full justify-center cursor-pointer px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={busy} onClick={() => fileRef.current?.click()}>
         <i className="ti ti-upload" aria-hidden="true" /> {busy ? 'Working…' : fileName ? 'Choose a different file' : 'Choose Excel file'}
       </button>
       {fileName && <div className="text-[11.5px] text-muted mt-1.75 text-center">{fileName}</div>}

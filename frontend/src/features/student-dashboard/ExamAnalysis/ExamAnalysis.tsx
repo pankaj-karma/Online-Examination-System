@@ -87,7 +87,7 @@ function ExamAnalysisBody({ resultSummary, analysis }: { resultSummary: ExamResu
         <div className="flex flex-wrap justify-between items-start gap-3">
           <div>
             <div className="text-xs text-muted leading-[1.8]">
-              📅 {resultSummary.date} at {resultSummary.time} &nbsp;·&nbsp; ⏱ Time Used: <strong>{fmtTime(overall.timeUsedSeconds)}</strong> &nbsp;·&nbsp; Mode: <strong>{summary.mode}</strong> &nbsp;·&nbsp; Total Qs: <strong>{summary.totalQuestions}</strong>
+              📅 {resultSummary.date} at {resultSummary.time} &nbsp;·&nbsp; ⏱ Time Used: <strong>{fmtTime(overall.timeUsedSeconds)}</strong> &nbsp;·&nbsp; Mode: <strong>{summary.mode}</strong> &nbsp;·&nbsp; Total Questions: <strong>{summary.totalQuestions}</strong>
             </div>
             <div className="flex gap-1.5 mt-2 flex-wrap">
               <Badge cls="b-purple">Max: {summary.maxMarks} marks</Badge>

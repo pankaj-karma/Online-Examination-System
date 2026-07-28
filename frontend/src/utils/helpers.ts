@@ -11,16 +11,45 @@ export interface AccessCheck {
   msg: string;
 }
 
-export const checkAccess = (e: { startTime?: string | null; endTime?: string | null }): AccessCheck => {
-  if (!e.startTime || !e.endTime) return { ok: true, status: 'open', msg: 'No restriction' };
-  const now = new Date(), s = new Date(), en = new Date();
-  const [sh, sm] = e.startTime.split(':').map(Number);
-  const [eh, em] = e.endTime.split(':').map(Number);
-  s.setHours(sh, sm, 0, 0); en.setHours(eh, em, 0, 0);
-  if (now < s) return { ok: false, status: 'upcoming', msg: `Opens at ${e.startTime}` };
-  if (now > en) return { ok: false, status: 'closed', msg: `Closed at ${e.endTime}` };
-  return { ok: true, status: 'open', msg: `Open until ${e.endTime}` };
-};
+export const checkAccess = (e: { startTime?: string | Date | null; endTime?: string | Date | null }): AccessCheck => {
+  if (!e.startTime || !e.endTime)
+    return { ok: true, status: 'open', msg: 'No restriction' };
+
+  const now = new Date();
+  const start = e.startTime instanceof Date ? e.startTime : new Date(e.startTime);
+  const end = e.endTime instanceof Date ? e.endTime : new Date(e.endTime);
+
+  if (now < start)
+    return {
+      ok: false,
+      status: 'upcoming',
+      msg: `Opens at ${start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+    };
+
+  if (now > end)
+    return {
+      ok: false,
+      status: 'closed',
+      msg: `Closed at ${end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+    };
+
+  return {
+    ok: true,
+    status: 'open',
+    msg: `Open until ${end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+  };
+}
+
+// export const checkAccess = (e: { startTime?: string | null; endTime?: string | null }): AccessCheck => {
+//   if (!e.startTime || !e.endTime) return { ok: true, status: 'open', msg: 'No restriction' };
+//   const now = new Date(), s = new Date(), en = new Date();
+//   const [sh, sm] = e.startTime.split(':').map(Number);
+//   const [eh, em] = e.endTime.split(':').map(Number);
+//   s.setHours(sh, sm, 0, 0); en.setHours(eh, em, 0, 0);
+//   if (now < s) return { ok: false, status: 'upcoming', msg: `Opens at ${e.startTime}` };
+//   if (now > en) return { ok: false, status: 'closed', msg: `Closed at ${e.endTime}` };
+//   return { ok: true, status: 'open', msg: `Open until ${e.endTime}` };
+// };
 
 export const gradeFor = (pct: number): string =>
   pct >= 90 ? 'A+' : pct >= 80 ? 'A' : pct >= 70 ? 'B' : pct >= 60 ? 'C' : 'F';
@@ -106,7 +135,7 @@ export const scoreCalc = (
   webCode: Record<string, { submitted?: boolean }>,
 ): ScoreCalcResult => {
   const mcqQ = exam.mcqQ || [], codingP = exam.codingP || [],
-        sqlP = exam.sqlP || [], webP = exam.webP || [];
+    sqlP = exam.sqlP || [], webP = exam.webP || [];
   const mcqScore = mcqQ.reduce((s, q) => answers[q.id] === q.ans ? s + q.marks : s, 0);
   const mcqTotal = mcqQ.reduce((s, q) => s + q.marks, 0);
   const codeScore = codingP.filter(p => codeState[p.id]?.submitted).length * 8;

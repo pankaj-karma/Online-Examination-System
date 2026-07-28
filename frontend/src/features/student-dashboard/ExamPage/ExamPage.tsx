@@ -44,7 +44,7 @@ function ExamInstructions({ state, dispatch }: PhaseProps) {
         <div className="font-display text-[22px] font-extrabold mb-1.25 text-secondary">{e.title}</div>
         <div className="text-[13px] text-muted mb-4.5">Sections: {secs.join(' → ')}</div>
         <div className="grid gap-2.5 mb-5.5" style={{ gridTemplateColumns: `repeat(${Math.min(secs.length + 1, 4)},1fr)` }}>
-          {mcqQ.length > 0 && <div className="bg-surface-2 rounded-xl p-3.5 border border-line"><div className="font-display text-[21px] font-extrabold text-primary">{mcqQ.length}</div><div className="text-[10px] text-muted mt-0.5">MCQ Qs</div></div>}
+          {mcqQ.length > 0 && <div className="bg-surface-2 rounded-xl p-3.5 border border-line"><div className="font-display text-[21px] font-extrabold text-primary">{mcqQ.length}</div><div className="text-[10px] text-muted mt-0.5"> MCQ Questions</div></div>}
           {codingP.length > 0 && <div className="bg-surface-2 rounded-xl p-3.5 border border-line"><div className="font-display text-[21px] font-extrabold text-primary">{codingP.length}</div><div className="text-[10px] text-muted mt-0.5">Coding</div></div>}
           {sqlP.length > 0 && <div className="bg-surface-2 rounded-xl p-3.5 border border-line"><div className="font-display text-[21px] font-extrabold text-primary">{sqlP.length}</div><div className="text-[10px] text-muted mt-0.5">SQL</div></div>}
           {webP.length > 0 && <div className="bg-surface-2 rounded-xl p-3.5 border border-line"><div className="font-display text-[21px] font-extrabold text-primary">{webP.length}</div><div className="text-[10px] text-muted mt-0.5">Web Dev</div></div>}
@@ -351,7 +351,7 @@ function ExamFrame({ state, dispatch }: PhaseProps) {
         </div>
       </div>
       <div className="flex-1 flex overflow-hidden">
-        <div className="w-[256px] bg-surface border-r border-line p-[13px] flex flex-col gap-3 overflow-y-auto shrink-0">
+        <div className="w-[256px] bg-surface border-r border-line p-3.25 flex flex-col gap-3 overflow-y-auto shrink-0">
           <WebcamMonitor examId={exam.id} onViolation={kind => { dispatch({ type: 'FACE_VIOLATION', kind }); }} disabled={exam.webcamEnabled === false} />
           <QNav state={state} dispatch={dispatch} mcqQ={mcqQ} codingP={codingP} sqlP={sqlP} webP={webP} />
           <div className="text-[10px] text-faint flex flex-col gap-0.75">
@@ -430,7 +430,7 @@ function MCQSection({ state, dispatch }: PhaseProps) {
   const isRev = reviews.includes(String(q.id)), done = Object.keys(mcqAnswers).length;
   return (
     <div className="flex-1 p-5.5 overflow-y-auto">
-      <div className="h-[5px] bg-surface-3 rounded-full overflow-hidden max-w-190 mx-auto mb-3.5">
+      <div className="h-1.25 bg-surface-3 rounded-full overflow-hidden max-w-190 mx-auto mb-3.5">
         <div className="h-full rounded-full bg-(image:--grad-teal) transition-[width] duration-300" style={{ width: `${(done / mcqQ.length) * 100}%` }} />
       </div>
       <div className="bg-surface border border-line rounded-2xl p-6 max-w-190 mx-auto shadow-card">
@@ -449,7 +449,7 @@ function MCQSection({ state, dispatch }: PhaseProps) {
             </div>
           ))}
         </div>
-        <div className="flex items-center justify-between mt-4 pt-[13px] border-t border-line">
+        <div className="flex items-center justify-between mt-4 pt-3.25 border-t border-line">
           <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={mcqCur === 0} onClick={() => dispatch({ type: 'SET', payload: { mcqCur: mcqCur - 1 } })}>← Prev</button>
           <div className={`flex items-center gap-1.25 px-3.25 py-1.75 bg-[rgba(224,144,42,.08)] border border-[rgba(224,144,42,.24)] rounded-[10px] text-[12px] text-warning font-semibold cursor-pointer transition-all${isRev ? ' bg-[rgba(224,144,42,.18)]' : ''}`} onClick={() => dispatch({ type: 'TOGGLE_REVIEW', id: String(q.id) })}>
             <i className="ti ti-flag text-[13px]" aria-hidden="true" /> {isRev ? 'Marked for Review' : 'Mark for Review'}
@@ -496,7 +496,7 @@ function CodingSection({ state, dispatch }: PhaseProps) {
     }
   };
   return (
-    <div className="flex-1 p-5.5 overflow-y-auto pt-[14px]">
+    <div className="flex-1 p-5.5 overflow-y-auto pt-3.5">
       <div className="flex items-center gap-1.75 max-w-325 mx-auto mb-3">
         {probs.map((p, i) => <button key={p.id} className={`btn btn-sm ${cIdx === i ? 'btn-p' : 'btn-s'}`} onClick={() => dispatch({ type: 'SET', payload: { cIdx: i } })}>{codeState[p.id]?.submitted ? '✅' : '⬜'} {p.title}</button>)}
         <span className="ml-auto text-xs text-muted">{probs.filter(p => codeState[p.id]?.submitted).length}/{probs.length} submitted</span>
@@ -507,8 +507,8 @@ function CodingSection({ state, dispatch }: PhaseProps) {
           <div className="flex gap-1.25 flex-wrap mb-2.5">{(prob.tags || []).map(t => <Badge key={t} cls="b-blue">{t}</Badge>)}</div>
           <div className="text-[12px] font-bold text-primary mb-1.5 mt-3 uppercase tracking-[.4px]">Problem</div><div className="text-[12.5px] text-muted leading-[1.7]">{prob.desc}</div>
           <div className="text-[12px] font-bold text-primary mb-1.5 mt-3 uppercase tracking-[.4px]">Examples</div>
-          {(prob.examples || []).map((ex, i) => <div key={i} className="grid grid-cols-2 gap-1.75 my-[7px]"><div className="bg-surface-2 border border-line rounded-[10px] p-2.5"><span className="text-[9.5px] text-faint uppercase font-bold block mb-[3px]">Input</span><code className="font-mono text-[11px]">{ex.inp}</code></div><div className="bg-surface-2 border border-line rounded-[10px] p-2.5"><span className="text-[9.5px] text-faint uppercase font-bold block mb-[3px]">Output</span><code className="font-mono text-[11px]">{ex.out}</code></div></div>)}
-          <div className="text-[12px] font-bold text-primary mb-1.5 mt-3 uppercase tracking-[.4px]">Constraints</div>{(prob.constraints || []).map(c => <div key={c} className="bg-[#0f2438] border border-[rgba(255,255,255,.07)] rounded-[9px] px-3.25 py-2 font-mono text-[11px] text-[#dbe7f2] leading-[1.6] my-[5px] [white-space:pre-wrap]">{c}</div>)}
+          {(prob.examples || []).map((ex, i) => <div key={i} className="grid grid-cols-2 gap-1.75 my-1.75"><div className="bg-surface-2 border border-line rounded-[10px] p-2.5"><span className="text-[9.5px] text-faint uppercase font-bold block mb-0.75">Input</span><code className="font-mono text-[11px]">{ex.inp}</code></div><div className="bg-surface-2 border border-line rounded-[10px] p-2.5"><span className="text-[9.5px] text-faint uppercase font-bold block mb-0.75">Output</span><code className="font-mono text-[11px]">{ex.out}</code></div></div>)}
+          <div className="text-[12px] font-bold text-primary mb-1.5 mt-3 uppercase tracking-[.4px]">Constraints</div>{(prob.constraints || []).map(c => <div key={c} className="bg-[#0f2438] border border-[rgba(255,255,255,.07)] rounded-[9px] px-3.25 py-2 font-mono text-[11px] text-[#dbe7f2] leading-[1.6] my-1.25 whitespace-pre-wrap">{c}</div>)}
           <div className="text-[12px] font-bold text-primary mb-1.5 mt-3 uppercase tracking-[.4px]">Test Cases</div>
           {(prob.tests || []).map((t, i) => <div key={i} className={`flex items-center gap-1.5 px-2.5 py-1.75 rounded-lg text-[11px] font-mono mb-1.25 ${!trs[i] ? 'bg-surface-2 text-muted border border-line' : trs[i] === 'pass' ? 'bg-[rgba(26,166,194,.1)] border border-[rgba(26,166,194,.24)] text-accent' : 'bg-[rgba(224,69,94,.1)] border border-[rgba(224,69,94,.24)] text-danger'}`}><span>{!trs[i] ? '◦' : trs[i] === 'pass' ? '✓' : '✗'}</span><span>Test {i + 1}: {t.inp} → {t.exp}</span></div>)}
         </div>
@@ -521,8 +521,8 @@ function CodingSection({ state, dispatch }: PhaseProps) {
               <button className={`btn btn-sm ${cs.submitted ? 'btn-g' : 'btn-p'}`} disabled={!!cs.submitted} onClick={() => dispatch({ type: 'SUBMIT_CODE', probId: prob.id })}>{cs.submitted ? '✅ Submitted' : '⬆ Submit'}</button>
             </div>
           </div>
-          <textarea className="flex-1 bg-[#0f2438] font-mono text-[12.5px] leading-[1.75] text-[#dbe7f2] border-none outline-none p-[15px] px-4.25 resize-none min-h-[260px] [tab-size:2]" value={code} onChange={ev => dispatch({ type: 'SET_CODE', probId: prob.id, lang, val: ev.target.value })} spellCheck={false} />
-          <div className={`bg-[#0f2438] border-t border-[rgba(255,255,255,.07)] px-3.75 py-2.75 font-mono text-[11px] leading-[1.6] min-h-[90px] max-h-[150px] overflow-y-auto text-[#8aa3bd] italic ${runError ? 'text-[#ff8095] not-italic' : trs.length === 0 ? '' : allPass ? 'text-[#5ce0a0] not-italic' : 'text-[#ff8095] not-italic'}`}>
+          <textarea className="flex-1 bg-[#0f2438] font-mono text-[12.5px] leading-[1.75] text-[#dbe7f2] border-none outline-none p-3.75 px-4.25 resize-none min-h-65 tab-2" value={code} onChange={ev => dispatch({ type: 'SET_CODE', probId: prob.id, lang, val: ev.target.value })} spellCheck={false} />
+          <div className={`bg-[#0f2438] border-t border-[rgba(255,255,255,.07)] px-3.75 py-2.75 font-mono text-[11px] leading-[1.6] min-h-22.5 max-h-37.5 overflow-y-auto text-[#8aa3bd] italic ${runError ? 'text-[#ff8095] not-italic' : trs.length === 0 ? '' : allPass ? 'text-[#5ce0a0] not-italic' : 'text-[#ff8095] not-italic'}`}>
             {runError
               ? `⚠️ ${runError}`
               : trs.length === 0 ? 'Run tests to see output…' : trs.map((r, i) => `${r === 'pass' ? '✓ ' : r === 'fail' ? '✗ ' : '• '}Test ${i + 1}: ${r === 'pass' ? 'PASSED' : r === null ? 'Pending…' : 'FAILED'}`).join('\n') + '\n' + (trs.every(t => t !== null) ? (allPass ? '🎉 All passed!' : trs.filter(r => r === 'pass').length + '/' + trs.length + ' passed.') : 'Running…')}
@@ -553,7 +553,7 @@ function SQLSection({ state, dispatch }: PhaseProps) {
     }
   };
   return (
-    <div className="flex-1 p-5.5 overflow-y-auto pt-[14px]">
+    <div className="flex-1 p-5.5 overflow-y-auto pt-3.5">
       <div className="flex items-center gap-1.75 max-w-325 mx-auto mb-3">
         {probs.map((p, i) => <button key={p.id} className={`btn btn-sm ${sIdx === i ? 'btn-p' : 'btn-s'}`} onClick={() => dispatch({ type: 'SET', payload: { sIdx: i } })}>{sqlSubmitted[p.id] ? '✅' : '⬜'} {p.title}</button>)}
       </div>
@@ -564,7 +564,7 @@ function SQLSection({ state, dispatch }: PhaseProps) {
           <div className="h-px bg-line my-2.5" />
           <div className="font-display text-[13px] font-bold mb-2">📝 Problem</div>
           <div className="text-[12.5px] text-muted leading-[1.7]">{prob.desc}</div>
-          <div className="flex gap-1.5 mt-[9px]"><DiffBadge d={prob.diff} /><Badge cls="b-blue">{prob.marks}m</Badge></div>
+          <div className="flex gap-1.5 mt-2.25"><DiffBadge d={prob.diff} /><Badge cls="b-blue">{prob.marks}m</Badge></div>
         </div>
         <div className="bg-surface border border-line rounded-2xl flex flex-col overflow-hidden shadow-card">
           <div className="flex items-center justify-between p-2.5 px-3.5 bg-surface-2 border-b border-line">
@@ -575,8 +575,8 @@ function SQLSection({ state, dispatch }: PhaseProps) {
               <button className={`btn btn-sm ${subm ? 'btn-g' : 'btn-p'}`} disabled={subm} onClick={() => dispatch({ type: 'SUBMIT_SQL', probId: prob.id })}>{subm ? '✅ Submitted' : '⬆ Submit'}</button>
             </div>
           </div>
-          <textarea className="flex-1 bg-[#0f2438] font-mono text-[12.5px] leading-[1.75] text-[#dbe7f2] border-none outline-none p-[15px] px-4.25 resize-none min-h-[200px] [tab-size:2]" value={sql} onChange={ev => dispatch({ type: 'SET_SQL', probId: prob.id, val: ev.target.value })} spellCheck={false} />
-          {res ? <div className="p-[11px] border-t border-line">{res.error ? <div className="text-danger font-mono text-[11px]">{res.error}</div> : <><div className="text-xs text-muted mb-2">✓ {res.rows.length} row(s)</div>{res.rows.length > 0 && <div className="overflow-x-auto border border-line rounded-[9px]"><table className="w-full border-collapse font-mono text-[11.5px]"><thead><tr>{Object.keys(res.rows[0]).map(k => <th key={k} className="bg-surface-2 px-2.5 py-2 text-left text-[10px] text-muted border border-line font-sans">{k}</th>)}</tr></thead><tbody>{res.rows.map((row, i) => <tr key={i}>{Object.values(row).map((v, j) => <td key={j} className="px-2.5 py-1.75 border border-line">{String(v)}</td>)}</tr>)}</tbody></table></div>}</>}</div> : <div className="bg-[#0f2438] border-t border-[rgba(255,255,255,.07)] px-3.75 py-2.75 font-mono text-[11px] leading-[1.6] min-h-[90px] max-h-[150px] overflow-y-auto text-[#8aa3bd] italic">Run your SQL query to see results…</div>}
+          <textarea className="flex-1 bg-[#0f2438] font-mono text-[12.5px] leading-[1.75] text-[#dbe7f2] border-none outline-none p-3.75 px-4.25 resize-none min-h-50 tab-2" value={sql} onChange={ev => dispatch({ type: 'SET_SQL', probId: prob.id, val: ev.target.value })} spellCheck={false} />
+          {res ? <div className="p-2.75 border-t border-line">{res.error ? <div className="text-danger font-mono text-[11px]">{res.error}</div> : <><div className="text-xs text-muted mb-2">✓ {res.rows.length} row(s)</div>{res.rows.length > 0 && <div className="overflow-x-auto border border-line rounded-[9px]"><table className="w-full border-collapse font-mono text-[11.5px]"><thead><tr>{Object.keys(res.rows[0]).map(k => <th key={k} className="bg-surface-2 px-2.5 py-2 text-left text-[10px] text-muted border border-line font-sans">{k}</th>)}</tr></thead><tbody>{res.rows.map((row, i) => <tr key={i}>{Object.values(row).map((v, j) => <td key={j} className="px-2.5 py-1.75 border border-line">{String(v)}</td>)}</tr>)}</tbody></table></div>}</>}</div> : <div className="bg-[#0f2438] border-t border-[rgba(255,255,255,.07)] px-3.75 py-2.75 font-mono text-[11px] leading-[1.6] min-h-22.5 max-h-37.5 overflow-y-auto text-[#8aa3bd] italic">Run your SQL query to see results…</div>}
         </div>
       </div>
     </div>
@@ -604,33 +604,33 @@ function WebDevSection({ state, dispatch }: PhaseProps) {
   }, [wc]);
   useEffect(() => { updatePreview(); }, [wc, updatePreview]);
   return (
-    <div className="flex-1 p-5.5 overflow-y-auto pt-[14px]">
+    <div className="flex-1 p-5.5 overflow-y-auto pt-3.5">
       <div className="flex items-center gap-1.75 max-w-325 mx-auto mb-3">
         {probs.map((p, i) => <button key={p.id} className={`btn btn-sm ${wIdx === i ? 'btn-p' : 'btn-s'}`} onClick={() => dispatch({ type: 'SET', payload: { wIdx: i } })}>{webCode[p.id]?.submitted ? '✅' : '⬜'} {p.title}</button>)}
       </div>
       <div className="grid grid-cols-2 gap-4 max-w-325 mx-auto">
-        <div className="flex flex-col gap-[9px]">
+        <div className="flex flex-col gap-2.25">
           <div className="bg-surface border border-line rounded-2xl p-5 mb-0 shadow-card">
             <div className="font-display text-[13.5px] font-bold mb-1">{prob.title}</div>
             <div className="text-[12.5px] text-muted leading-[1.6]">{prob.desc}</div>
-            {prob.criteria && <div className="mt-[9px]"><div className="text-xs font-semibold mb-1.25">Criteria:</div>{prob.criteria.map(c => <div key={c} className="text-xs text-muted py-0.5">• {c}</div>)}</div>}
-            <div className="flex gap-1.5 mt-[9px]"><DiffBadge d={prob.diff} /><Badge cls="b-blue">{prob.marks}m</Badge></div>
+            {prob.criteria && <div className="mt-2.25"><div className="text-xs font-semibold mb-1.25">Criteria:</div>{prob.criteria.map(c => <div key={c} className="text-xs text-muted py-0.5">• {c}</div>)}</div>}
+            <div className="flex gap-1.5 mt-2.25"><DiffBadge d={prob.diff} /><Badge cls="b-blue">{prob.marks}m</Badge></div>
           </div>
           <div className="flex gap-1.25 mb-2">
             {TABS.map(t => <button key={t.id} className={`px-3 py-1.5 rounded-[7px] border border-line-strong bg-surface text-muted text-[11.5px] font-semibold cursor-pointer flex items-center gap-1 transition-all font-sans${activeTab === t.id ? ' bg-primary text-white border-primary' : ''}`} onClick={() => setActiveTab(t.id)}><div className="w-1.5 h-1.5 rounded-full" style={{ background: t.c }} />{t.lbl}</button>)}
             <button className={`inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed ml-auto ${subm ? 'bg-[rgba(26,166,194,.08)] text-accent border border-[rgba(26,166,194,.24)] hover:bg-[rgba(26,166,194,.16)]' : 'text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5'}`} disabled={subm} onClick={() => dispatch({ type: 'SUBMIT_WEB', probId: prob.id })}>{subm ? '✅ Submitted' : '⬆ Submit'}</button>
           </div>
           <div className="bg-surface border border-line rounded-2xl flex flex-col overflow-hidden shadow-card flex-1">
-            <textarea className="flex-1 bg-[#0f2438] font-mono text-[12.5px] leading-[1.75] text-[#dbe7f2] border-none outline-none p-[15px] px-4.25 resize-none min-h-[320px] [tab-size:2]" value={wc[activeTab] || ''} onChange={ev => dispatch({ type: 'SET_WEB_CODE', probId: prob.id, tab: activeTab, val: ev.target.value })} spellCheck={false} />
+            <textarea className="flex-1 bg-[#0f2438] font-mono text-[12.5px] leading-[1.75] text-[#dbe7f2] border-none outline-none p-3.75 px-4.25 resize-none min-h-80 tab-2" value={wc[activeTab] || ''} onChange={ev => dispatch({ type: 'SET_WEB_CODE', probId: prob.id, tab: activeTab, val: ev.target.value })} spellCheck={false} />
           </div>
         </div>
-        <div className="flex flex-col gap-[9px]">
+        <div className="flex flex-col gap-2.25">
           <div className="flex items-center justify-between">
             <div className="text-[13px] font-bold">👁 Live Preview</div>
             <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" onClick={updatePreview}>↺ Refresh</button>
           </div>
-          <div className="flex-1 bg-white rounded-[10px] overflow-hidden border border-line min-h-[420px]">
-            <iframe ref={iframeRef} title="preview" sandbox="allow-scripts" className="w-full h-full min-h-[420px] border-none" />
+          <div className="flex-1 bg-white rounded-[10px] overflow-hidden border border-line min-h-105">
+            <iframe ref={iframeRef} title="preview" sandbox="allow-scripts" className="w-full h-full min-h-105 border-none" />
           </div>
         </div>
       </div>
@@ -647,13 +647,13 @@ function ExamResult({ state, dispatch }: PhaseProps) {
   // Fallback for reaching this phase without a submitted result.
   if (!r) {
     return (
-      <div className="min-h-screen bg-[linear-gradient(160deg,#eaf3fb,#dceaf6)] dark:bg-[linear-gradient(160deg,#0d121c,#121a28)] flex items-center justify-center p-6"><div className="bg-surface border border-line rounded-[22px] p-[34px] max-w-[600px] w-full shadow-card-xl">
+      <div className="min-h-screen bg-[linear-gradient(160deg,#eaf3fb,#dceaf6)] dark:bg-[linear-gradient(160deg,#0d121c,#121a28)] flex items-center justify-center p-6"><div className="bg-surface border border-line rounded-[22px] p-8.5 max-w-150 w-full shadow-card-xl">
         <div className="text-center px-5 py-9">
           <div className="text-[44px] mb-2.5">✅</div>
           <div className="font-display text-lg font-extrabold mb-1.75">Exam Submitted</div>
           <div className="text-[13px] text-muted">Check My Results for your score.</div>
         </div>
-        <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary w-full justify-center p-[11px] mt-[14px] disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET', payload: { screen: 'app', page: 'dashboard', activeExam: null } })}>← Back to Dashboard</button>
+        <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary w-full justify-center p-2.75 mt-3.5 disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET', payload: { screen: 'app', page: 'dashboard', activeExam: null } })}>← Back to Dashboard</button>
       </div></div>
     );
   }
@@ -678,19 +678,19 @@ function ExamResult({ state, dispatch }: PhaseProps) {
             <div className="flex justify-center my-3"><ScoreRing pct={pct} /></div>
           </div>
           <div className="grid gap-2.5 mb-4.5" style={{ gridTemplateColumns: `repeat(${[mcqScore > 0 || (exam.mcqQ || []).length > 0, (exam.codingP || []).length > 0, (exam.sqlP || []).length > 0, (exam.webP || []).length > 0, true, true].filter(Boolean).length},1fr)` }}>
-            {(exam.mcqQ || []).length > 0 && <div className="bg-surface-2 border border-line rounded-[11px] p-[13px] text-center"><div className="font-display text-[18px] font-extrabold mb-px text-primary">{mcqScore}</div><div className="text-[9px] text-muted uppercase font-bold">MCQ pts</div></div>}
-            {(exam.codingP || []).length > 0 && <div className="bg-surface-2 border border-line rounded-[11px] p-[13px] text-center"><div className="font-display text-[18px] font-extrabold mb-px text-accent">{codeScore}</div><div className="text-[9px] text-muted uppercase font-bold">Coding pts</div></div>}
-            {(exam.sqlP || []).length > 0 && <div className="bg-surface-2 border border-line rounded-[11px] p-[13px] text-center"><div className="font-display text-[18px] font-extrabold mb-px text-warning">{sqlScore}</div><div className="text-[9px] text-muted uppercase font-bold">SQL pts</div></div>}
-            {(exam.webP || []).length > 0 && <div className="bg-surface-2 border border-line rounded-[11px] p-[13px] text-center"><div className="font-display text-[18px] font-extrabold mb-px text-secondary">{webScore}</div><div className="text-[9px] text-muted uppercase font-bold">WebDev pts</div></div>}
-            <div className="bg-surface-2 border border-line rounded-[11px] p-[13px] text-center"><div className="font-display text-[18px] font-extrabold mb-px text-warning">{maxTabs - tabCount}</div><div className="text-[9px] text-muted uppercase font-bold">Warnings Left</div></div>
-            <div className="bg-surface-2 border border-line rounded-[11px] p-[13px] text-center"><div className={`font-display text-[18px] font-extrabold mb-px ${r.pass ? 'text-accent' : 'text-danger'}`}>{r.pass ? 'PASS' : 'FAIL'}</div><div className="text-[9px] text-muted uppercase font-bold">Result</div></div>
+            {(exam.mcqQ || []).length > 0 && <div className="bg-surface-2 border border-line rounded-[11px] p-3.25 text-center"><div className="font-display text-[18px] font-extrabold mb-px text-primary">{mcqScore}</div><div className="text-[9px] text-muted uppercase font-bold">MCQ pts</div></div>}
+            {(exam.codingP || []).length > 0 && <div className="bg-surface-2 border border-line rounded-[11px] p-3.25 text-center"><div className="font-display text-[18px] font-extrabold mb-px text-accent">{codeScore}</div><div className="text-[9px] text-muted uppercase font-bold">Coding pts</div></div>}
+            {(exam.sqlP || []).length > 0 && <div className="bg-surface-2 border border-line rounded-[11px] p-3.25 text-center"><div className="font-display text-[18px] font-extrabold mb-px text-warning">{sqlScore}</div><div className="text-[9px] text-muted uppercase font-bold">SQL pts</div></div>}
+            {(exam.webP || []).length > 0 && <div className="bg-surface-2 border border-line rounded-[11px] p-3.25 text-center"><div className="font-display text-[18px] font-extrabold mb-px text-secondary">{webScore}</div><div className="text-[9px] text-muted uppercase font-bold">WebDev pts</div></div>}
+            <div className="bg-surface-2 border border-line rounded-[11px] p-3.25 text-center"><div className="font-display text-[18px] font-extrabold mb-px text-warning">{maxTabs - tabCount}</div><div className="text-[9px] text-muted uppercase font-bold">Warnings Left</div></div>
+            <div className="bg-surface-2 border border-line rounded-[11px] p-3.25 text-center"><div className={`font-display text-[18px] font-extrabold mb-px ${r.pass ? 'text-accent' : 'text-danger'}`}>{r.pass ? 'PASS' : 'FAIL'}</div><div className="text-[9px] text-muted uppercase font-bold">Result</div></div>
           </div>
           {questionReview.length > 0 && <>
-            <div className="h-px bg-line my-[14px]" />
+            <div className="h-px bg-line my-3.5" />
             <div className="font-display text-[13px] font-bold mb-2.5">MCQ Review</div>
             {questionReview.map(q => (
               <div key={q.questionId} style={{ padding: '10px 12px', borderRadius: 8, marginBottom: 6, border: `1px solid ${q.status === 'correct' ? 'rgba(16,217,160,.18)' : 'rgba(249,69,96,.18)'}`, background: q.status === 'correct' ? 'rgba(16,217,160,.06)' : 'rgba(249,69,96,.06)' }}>
-                <div className="flex items-center gap-1.75 mb-[3px] text-[13px] font-semibold">
+                <div className="flex items-center gap-1.75 mb-0.75 text-[13px] font-semibold">
                   <span>{q.status === 'correct' ? '✅' : q.status === 'skipped' ? '⬜' : '❌'}</span><span>{q.questionText}</span>
                 </div>
                 <div className="flex gap-3 text-xs">
@@ -702,10 +702,10 @@ function ExamResult({ state, dispatch }: PhaseProps) {
           </>}
           {!an && <div className="text-[11.5px] text-muted text-center mt-2.5">Loading detailed review…</div>}
         </>}
-      <div className="h-px bg-line my-[14px]" />
+      <div className="h-px bg-line my-3.5" />
       <div className="flex gap-2">
-        <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 w-full justify-center p-[11px] disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET', payload: { examPhase: 'feedback' } })}>📋 Give Feedback →</button>
-        {showResult && <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary w-full justify-center p-[11px] disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET', payload: { screen: 'app', page: 'examanalysis', activeExam: null, selectedResultId: r.id } })}>📊 View Analysis</button>}
+        <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 w-full justify-center p-2.75 disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET', payload: { examPhase: 'feedback' } })}>📋 Give Feedback →</button>
+        {showResult && <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary w-full justify-center p-2.75 disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET', payload: { screen: 'app', page: 'examanalysis', activeExam: null, selectedResultId: r.id } })}>📊 View Analysis</button>}
       </div>
       {showResult && r.pass && (
         <div className="mt-3 text-xs text-muted text-center">
@@ -721,7 +721,7 @@ function ExamFeedback({ state, dispatch }: PhaseProps) {
   const { activeExam: e, fbRatings, fbChecks, fbComment, fbDone } = state;
   const exam = e!;
   const SL = ['', 'Poor', 'Fair', 'Good', 'Very Good', 'Excellent'];
-  if (fbDone) return <div className="min-h-screen bg-[linear-gradient(160deg,#eaf3fb,#dceaf6)] dark:bg-[linear-gradient(160deg,#0d121c,#121a28)] flex items-center justify-center p-6"><div className="bg-surface border border-line rounded-[22px] p-[34px] max-w-[520px] w-full shadow-card-xl text-center"><div className="text-[52px] mb-3">🙏</div><div className="font-display text-xl font-extrabold mb-1.5">Thank You!</div><div className="text-[13px] text-muted mb-4.5">Feedback submitted for <strong>{exam.title}</strong>.</div><button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3.5 py-2.5 text-[13px] rounded-[10px] disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET', payload: { screen: 'app', page: 'dashboard', activeExam: null } })}>← Dashboard</button></div></div>;
+  if (fbDone) return <div className="min-h-screen bg-[linear-gradient(160deg,#eaf3fb,#dceaf6)] dark:bg-[linear-gradient(160deg,#0d121c,#121a28)] flex items-center justify-center p-6"><div className="bg-surface border border-line rounded-[22px] p-8.5 max-w-130 w-full shadow-card-xl text-center"><div className="text-[52px] mb-3">🙏</div><div className="font-display text-xl font-extrabold mb-1.5">Thank You!</div><div className="text-[13px] text-muted mb-4.5">Feedback submitted for <strong>{exam.title}</strong>.</div><button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3.5 py-2.5 text-[13px] rounded-[10px] disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET', payload: { screen: 'app', page: 'dashboard', activeExam: null } })}>← Dashboard</button></div></div>;
   const secs: Array<{ key: string; label: string; q: string; type: 'stars' | 'check'; opts?: string[] }> = [
     { key: 'overall', label: 'Overall Experience', q: 'How was the overall exam?', type: 'stars' },
     ...((exam.mcqQ || []).length > 0 ? [{ key: 'mcq', label: 'MCQ Section', q: 'Rate the MCQ questions', type: 'stars' as const }] : []),
@@ -732,18 +732,18 @@ function ExamFeedback({ state, dispatch }: PhaseProps) {
     { key: 'interface', label: 'Platform Interface', q: 'Rate the interface', type: 'stars' },
     { key: 'issues', label: 'Issues Faced', q: 'Select all that apply', type: 'check', opts: ['Questions unclear', 'Timer too short', 'Platform slow', 'Webcam issues', 'Fullscreen problems', 'No issues at all'] },
   ];
-  return <div className="min-h-screen bg-[linear-gradient(160deg,#eaf3fb,#dceaf6)] dark:bg-[linear-gradient(160deg,#0d121c,#121a28)] flex items-center justify-center p-6"><div className="bg-surface border border-line rounded-[22px] p-[34px] max-w-[520px] w-full shadow-card-xl">
-    <div className="text-[28px] mb-[9px]">📋</div>
+  return <div className="min-h-screen bg-[linear-gradient(160deg,#eaf3fb,#dceaf6)] dark:bg-[linear-gradient(160deg,#0d121c,#121a28)] flex items-center justify-center p-6"><div className="bg-surface border border-line rounded-[22px] p-8.5 max-w-130 w-full shadow-card-xl">
+    <div className="text-[28px] mb-2.25">📋</div>
     <div className="font-display text-xl font-extrabold mb-1">Post-Exam Feedback</div>
     <div className="text-[13px] text-muted mb-5.5">Rate your experience with <strong>{exam.title}</strong>.</div>
-    {secs.map(sec => <div key={sec.key} className="mb-4.5 pb-[18px] border-b border-line">
+    {secs.map(sec => <div key={sec.key} className="mb-4.5 pb-4.5 border-b border-line">
       <label className="text-[13px] font-semibold block mb-1.25">{sec.label}</label>
       <div className="text-xs text-muted mb-1.75">{sec.q}</div>
-      {sec.type === 'stars' && <><div className="flex gap-1 mt-1.25">{[1, 2, 3, 4, 5].map(s => <span key={s} className={`text-[22px] cursor-pointer [filter:grayscale(1)_opacity(.3)] transition-all${(fbRatings[sec.key] || 0) >= s ? ' [filter:none]' : ''}`} onClick={() => dispatch({ type: 'SET', payload: { fbRatings: { ...fbRatings, [sec.key]: s } } })}>⭐</span>)}</div>{fbRatings[sec.key] && <div className="text-xs text-muted">{SL[fbRatings[sec.key]]}</div>}</>}
-      {sec.type === 'check' && <div className="grid grid-cols-2 gap-1.75 mt-[7px]">{(sec.opts || []).map(opt => <div key={opt} className={`flex items-center gap-1.5 px-2.5 py-2 bg-surface-2 border border-line-strong rounded-[10px] cursor-pointer text-[12px] transition-all text-muted${(fbChecks[sec.key] || []).includes(opt) ? ' border-primary bg-[rgba(43,127,184,.08)] text-primary' : ''}`} onClick={() => dispatch({ type: 'TOGGLE_FB_CHECK', key: sec.key, opt })}><span>{(fbChecks[sec.key] || []).includes(opt) ? '✓' : '○'}</span><span className="flex-1">{opt}</span></div>)}</div>}
+      {sec.type === 'stars' && <><div className="flex gap-1 mt-1.25">{[1, 2, 3, 4, 5].map(s => <span key={s} className={`text-[22px] cursor-pointer filter-[grayscale(1)_opacity(.3)] transition-all ${(fbRatings[sec.key] || 0) >= s ? ' fill-none' : ''}`} onClick={() => dispatch({ type: 'SET', payload: { fbRatings: { ...fbRatings, [sec.key]: s } } })}>⭐</span>)}</div>{fbRatings[sec.key] && <div className="text-xs text-muted">{SL[fbRatings[sec.key]]}</div>}</>}
+      {sec.type === 'check' && <div className="grid grid-cols-2 gap-1.75 mt-1.75">{(sec.opts || []).map(opt => <div key={opt} className={`flex items-center gap-1.5 px-2.5 py-2 bg-surface-2 border border-line-strong rounded-[10px] cursor-pointer text-[12px] transition-all text-muted${(fbChecks[sec.key] || []).includes(opt) ? ' border-primary bg-[rgba(43,127,184,.08)] text-primary' : ''}`} onClick={() => dispatch({ type: 'TOGGLE_FB_CHECK', key: sec.key, opt })}><span>{(fbChecks[sec.key] || []).includes(opt) ? '✓' : '○'}</span><span className="flex-1">{opt}</span></div>)}</div>}
     </div>)}
-    <div className="mb-4.5 pb-[18px] border-b border-line"><label className="text-[13px] font-semibold block mb-1.25">Additional Comments</label><div className="mb-3.5 mt-1.5"><textarea rows={4} placeholder="Specific feedback…" className="w-full bg-surface-2 border border-line-strong rounded-[10px] px-3.5 py-2.5 text-foreground font-sans text-[13px] outline-none transition-all duration-200 placeholder:text-faint focus:border-primary focus:bg-surface focus:ring-[3px] focus:ring-[rgba(43,127,184,.12)]" value={fbComment || ''} onChange={ev => dispatch({ type: 'SET', payload: { fbComment: ev.target.value } })} /></div></div>
-    <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 w-full justify-center p-[11px] disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET', payload: { fbDone: true } })}>Submit Feedback 📤</button>
+    <div className="mb-4.5 pb-4.5 border-b border-line"><label className="text-[13px] font-semibold block mb-1.25">Additional Comments</label><div className="mb-3.5 mt-1.5"><textarea rows={4} placeholder="Specific feedback…" className="w-full bg-surface-2 border border-line-strong rounded-[10px] px-3.5 py-2.5 text-foreground font-sans text-[13px] outline-none transition-all duration-200 placeholder:text-faint focus:border-primary focus:bg-surface focus:ring-[3px] focus:ring-[rgba(43,127,184,.12)]" value={fbComment || ''} onChange={ev => dispatch({ type: 'SET', payload: { fbComment: ev.target.value } })} /></div></div>
+    <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 w-full justify-center p-2.75 disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET', payload: { fbDone: true } })}>Submit Feedback 📤</button>
   </div></div>;
 }
 

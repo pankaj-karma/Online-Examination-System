@@ -131,7 +131,7 @@ export default function ExamManagement() {
                       <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-xs text-muted">{e.createdBy || '—'}</td>
                       <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground"><Badge cls="b-purple">{e.mode}</Badge></td>
                       <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">{e.duration}m</td>
-                      <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground text-xs">{totalQ} Qs</td>
+                      <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground text-xs">{totalQ} Questions</td>
                       <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">
                         <span className="font-bold">{submissions}</span>
                         {submissions > 0 && (

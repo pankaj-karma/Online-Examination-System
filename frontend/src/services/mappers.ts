@@ -76,10 +76,10 @@ export function mapQuestionToBackend(q: Question): Record<string, unknown> {
 }
 
 export function mapExamFromBackend(dto: ExamDto): Exam {
-  const startTime = dto.startTime || '';
+  const start = dto.startTime && !isNaN(new Date(dto.startTime).getTime()) ? new Date(dto.startTime) : null;
   return {
     id: dto.id, title: dto.title, description: dto.description, mode: dto.mode as Exam['mode'], duration: dto.duration,
-    date: startTime ? startTime.split('T')[0] : '', startTime: dto.startTime || '', endTime: dto.endTime || '',
+    date: start ? `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, "0")}-${String(start.getDate()).padStart(2, "0")}` : "", startTime: dto.startTime || '', endTime: dto.endTime || '',
     status: STATUS_TO_FRONTEND[dto.status] || (dto.status?.toLowerCase() as ExamStatus),
     showResult: dto.showResult, showCertificate: dto.showCertificate, isFinalExam: dto.finalExam,
     randomizeQ: dto.randomizeQ, randomizeOpts: dto.randomizeOpts,

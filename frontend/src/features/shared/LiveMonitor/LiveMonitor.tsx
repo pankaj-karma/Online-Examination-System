@@ -66,7 +66,7 @@ export default function LiveMonitor() {
 
   return (
     <div>
-      <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card mb-3.5">
+      <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card">
         <div className="flex items-center justify-between mb-4">
           <div>
             <div className="font-display text-[15px] font-bold text-secondary">🔴 Live Proctoring Monitor</div>
@@ -94,20 +94,20 @@ export default function LiveMonitor() {
       </div>
 
       {selectedExamId && (
-        <div className="grid grid-cols-[1fr_260px] gap-[14px]">
-          <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card p-0 overflow-hidden">
+        <div className="grid grid-cols-[1fr_260px] gap-3.5">
+          <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card overflow-hidden">
             <div className="px-4 py-2.5 border-b border-line font-semibold text-[13px]">Live Event Feed</div>
-            <div className="h-[440px] overflow-y-auto px-4 py-2.5">
+            <div className="h-110 overflow-y-auto px-4 py-2.5">
               {connError && <div className="text-[12.5px] text-danger py-2.5">⚠️ {connError}</div>}
               {events.length === 0 && !connError && (
-                <div className="text-center px-5 py-[60px] text-[12.5px] text-muted">
+                <div className="text-center px-5 py-15 text-[12.5px] text-muted">
                   Waiting for activity… nothing to show until a student switches tabs or exits fullscreen.
                 </div>
               )}
               {events.map(ev => {
                 const meta = EVENT_LABEL[ev.type] || { icon: '•', label: ev.type, color: 'var(--tx2)' };
                 return (
-                  <div key={ev.id} className="flex gap-[9px] items-start py-1.75 border-b border-line text-[12.5px]">
+                  <div key={ev.id} className="flex gap-2.25 items-start py-1.75 border-b border-line text-[12.5px]">
                     <span className="text-[15px]">{meta.icon}</span>
                     <div className="flex-1">
                       <span className="font-semibold">{ev.studentName || `Student #${ev.studentId}`}</span>

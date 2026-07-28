@@ -50,12 +50,20 @@ export default function AdminDashboard() {
   return (
     <div>
       <div className="grid gap-3.5 mb-5 grid-cols-4">
-        {([['👥', 'Students', studentCount, 'var(--ac)'], ['📝', 'MCQ Qs', mc, 'var(--ac2)'], ['💻', 'Coding', cc, 'var(--ac3)'], ['📋', 'Exams', exams.length, 'var(--warn)']] as const).map(([ico, lbl, val, c]) => (
+        {([
+          ['👥', 'Students', studentCount, 'var(--ac)'], 
+          ['📝', 'MCQ Questions', mc, 'var(--ac2)'], 
+          ['💻', 'Coding Questions', cc, 'var(--ac3)'], 
+          ['📋', 'Exams', exams.length, 'var(--warn)']
+        ] as const).map(([ico, lbl, val, c]) => (
           <StatCard key={lbl} icon={ico} label={lbl} value={val} accent={c} />
         ))}
       </div>
       <div className="grid gap-3.5 mb-5 grid-cols-2 max-w-[50%]">
-        {([['🗄', 'SQL Qs', sc, 'var(--warn)'], ['🌐', 'Web Dev', wc, 'var(--ac2)']] as const).map(([ico, lbl, val, c]) => (
+        {([
+          ['🗄', 'SQL Questions', sc, 'var(--warn)'], 
+          ['🌐', 'Web Dev Questions', wc, 'var(--ac2)']
+        ] as const).map(([ico, lbl, val, c]) => (
           <StatCard key={lbl} icon={ico} label={lbl} value={val} accent={c} />
         ))}
       </div>
