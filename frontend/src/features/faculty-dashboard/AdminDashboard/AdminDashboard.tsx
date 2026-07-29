@@ -29,6 +29,11 @@ export default function AdminDashboard() {
   const mc = byType(allQ, 'mcq').length, cc = byType(allQ, 'coding').length;
   const sc = byType(allQ, 'sql').length, wc = byType(allQ, 'webdev').length;
   const studentCount = users.filter(u => u.role === 'student').length;
+  const draftCount = exams.filter(e => e.status === 'draft').length;
+  const pendingCount = exams.filter(e => e.status === 'pending_approval').length;
+  const activeCount = exams.filter(e => e.status === 'active').length;
+  const closedCount = exams.filter(e => e.status === 'closed').length;
+  const rejectedCount = exams.filter(e => e.status === 'rejected').length;
 
   // Fetches real per-exam results for "Recent Results" and "Score Distribution".
   const [allResults, setAllResults] = useState<ExamResultSummary[]>([]);
@@ -37,31 +42,56 @@ export default function AdminDashboard() {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    if (exams.length === 0) { setAllResults([]); setLoading(false); return; }
-    Promise.all(exams.map(e => fetchExamResults(e.id).catch(() => [] as ExamResultSummary[])))
-      .then(lists => { if (!cancelled) { setAllResults(lists.flat()); setLoading(false); } });
-    return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [exams.length]);
+    const completedExams = exams.filter(e => e.status === 'active' || e.status === 'closed');
 
-  const recent = [...allResults].sort((a, b) => b.id - a.id).slice(0, 6);
-  const distribution = bucketize(allResults);
+    if (completedExams.length === 0) { setAllResults([]); setLoading(false); return () => { cancelled = true; }; }
+
+    Promise.all(completedExams.map(e => fetchExamResults(e.id).catch(() => [] as ExamResultSummary[])))
+      .then(lists => { if (cancelled) return; setAllResults(lists.flat()); })
+      .finally(() => { if (!cancelled) { setLoading(false); } });
+
+    return () => { cancelled = true; };
+  }, [exams]);
+
+  const recent = React.useMemo(() => [...allResults].sort((a, b) => b.id - a.id).slice(0, 6), [allResults]);
+  const distribution = React.useMemo(() => bucketize(allResults), [allResults]);
+  const activeExams = React.useMemo(() => exams.filter(e => e.status === "active"), [exams]);
 
   return (
     <div>
+      <div className='grid gap-3.5 mb-4 grid-cols-1'>
+        <div className="grid grid-cols-3 gap-3.5 items-stretch">
+          {([
+            ['👥', 'Total Students', studentCount, 'var(--ac)'],
+            ['📋', 'Total Exams', exams.length, 'var(--warn)']
+          ] as const).map(([ico, lbl, val, c]) => (
+            <StatCard key={lbl} icon={ico} label={lbl} value={val} accent={c} className="h-full text-[32px]" />
+          ))}
+          <Card className="h-full relative overflow-hidden">
+            <span
+              className="absolute top-0 left-0 bottom-0 w-0.75"
+              style={{ background: 'var(--warn)' }}
+              aria-hidden="true"
+            />
+            <CardHead title="Exam Status" className='mb-5' />
+            <div className="flex flex-col justify-center h-[calc(100%-48px)]">
+
+              <div className="grid grid-cols-2 gap-2 px-1">
+                <Badge cls="b-blue">📝 Draft • {draftCount}</Badge>
+                <Badge cls="b-yellow">⏳ Pending • {pendingCount}</Badge>
+                <Badge cls="b-green">🟢 Active • {activeCount}</Badge>
+                <Badge cls="b-red">🔴 Closed • {closedCount}</Badge>
+                <Badge cls="b-purple">❌ Rejected • {rejectedCount}</Badge>
+              </div>
+            </div>
+          </Card>
+        </div>
+      </div>
       <div className="grid gap-3.5 mb-5 grid-cols-4">
         {([
-          ['👥', 'Students', studentCount, 'var(--ac)'], 
-          ['📝', 'MCQ Questions', mc, 'var(--ac2)'], 
-          ['💻', 'Coding Questions', cc, 'var(--ac3)'], 
-          ['📋', 'Exams', exams.length, 'var(--warn)']
-        ] as const).map(([ico, lbl, val, c]) => (
-          <StatCard key={lbl} icon={ico} label={lbl} value={val} accent={c} />
-        ))}
-      </div>
-      <div className="grid gap-3.5 mb-5 grid-cols-2 max-w-[50%]">
-        {([
-          ['🗄', 'SQL Questions', sc, 'var(--warn)'], 
+          ['📝', 'MCQ Questions', mc, 'var(--ac2)'],
+          ['💻', 'Coding Questions', cc, 'var(--ac3)'],
+          ['🗄', 'SQL Questions', sc, 'var(--warn)'],
           ['🌐', 'Web Dev Questions', wc, 'var(--ac2)']
         ] as const).map(([ico, lbl, val, c]) => (
           <StatCard key={lbl} icon={ico} label={lbl} value={val} accent={c} />
@@ -76,13 +106,13 @@ export default function AdminDashboard() {
             <div className="text-center p-6 text-[13px] text-muted">No exam submissions yet.</div>
           ) : (
             <div className="overflow-x-auto border border-line rounded-[10px]"><table className="w-full border-collapse"><thead><tr className="bg-surface-2"><th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Student</th><th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Score</th><th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Result</th></tr></thead>
-            <tbody>{recent.map((r, i) => (
-              <tr key={i} className="hover:bg-[rgba(43,127,184,.03)]">
-                <td className="font-semibold px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">{r.studentName || 'Student'}</td>
-                <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground"><span className={`font-bold ${r.pct >= 80 ? 'text-accent' : r.pct >= 60 ? 'text-warning' : 'text-danger'}`}>{r.pct}%</span></td>
-                <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground"><Badge cls={r.pass ? 'b-green' : 'b-red'}>{r.pass ? 'PASS' : 'FAIL'}</Badge></td>
-              </tr>
-            ))}</tbody></table></div>
+              <tbody>{recent.map((r, i) => (
+                <tr key={i} className="hover:bg-[rgba(43,127,184,.03)]">
+                  <td className="font-semibold px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">{r.studentName || 'Student'}</td>
+                  <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground"><span className={`font-bold ${r.pct >= 80 ? 'text-accent' : r.pct >= 60 ? 'text-warning' : 'text-danger'}`}>{r.pct}%</span></td>
+                  <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground"><Badge cls={r.pass ? 'b-green' : 'b-red'}>{r.pass ? 'PASS' : 'FAIL'}</Badge></td>
+                </tr>
+              ))}</tbody></table></div>
           )}
         </Card>
         <Card>
@@ -96,18 +126,18 @@ export default function AdminDashboard() {
           ))}
           <div className="h-px bg-line my-3" />
           <div className="font-display text-[15px] font-bold text-secondary mb-2.5">Active Exams</div>
-          {exams.filter(e => e.status !== 'closed').slice(0, 3).map(e => {
+          {activeExams.slice(0, 3).map(e => {
             const a = checkAccess(e);
             return (
               <div key={e.id} className="flex items-center justify-between py-2 border-b border-line">
                 <div><div className="font-semibold text-[13px] text-foreground">{e.title}</div><div className="text-[11px] text-muted">{e.mode} · {e.duration}m</div></div>
-                {e.status === 'pending_approval' ? <Badge cls="b-yellow">Awaiting Admin</Badge>
+                {e.status === 'pending_approval' ? <Badge cls="b-yellow">Pending Approval</Badge>
                   : e.status === 'rejected' ? <Badge cls="b-red">Rejected</Badge>
-                  : <Badge cls={a.ok ? 'b-green' : a.status === 'upcoming' ? 'b-blue' : 'b-red'}>{a.ok ? 'Live' : a.status === 'upcoming' ? 'Soon' : 'Closed'}</Badge>}
+                    : <Badge cls={a.ok ? 'b-green' : a.status === 'upcoming' ? 'b-blue' : 'b-red'}>{a.ok ? 'Live' : a.status === 'upcoming' ? 'Soon' : 'Closed'}</Badge>}
               </div>
             );
           })}
-          {exams.filter(e => e.status !== 'closed').length === 0 && <div className="text-[13px] text-muted">No active exams.</div>}
+          {activeCount === 0 && <div className="text-[13px] text-muted">No active exams.</div>}
         </Card>
       </div>
     </div>

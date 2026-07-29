@@ -21,10 +21,14 @@ export default function ResultPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
+  const visibleExams = exams.filter(
+    e => e.status === "active" || e.status === "closed"
+  );
+
   useEffect(() => {
     let cancelled = false;
     setLoading(true); setLoadError('');
-    Promise.all(exams.map(e => fetchExamResults(e.id).then(rs => [e.id, rs] as const).catch(() => [e.id, null] as const)))
+    Promise.all(visibleExams.map(e => fetchExamResults(e.id).then(rs => [e.id, rs] as const).catch(() => [e.id, null] as const)))
       .then(pairs => {
         if (cancelled) return;
         setResultsByExam(Object.fromEntries(pairs));
@@ -34,10 +38,10 @@ export default function ResultPage() {
     return () => { cancelled = true; };
     // Re-fetch when the exam list changes (created/deleted).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [exams.length]);
+  }, [exams]);
 
   if (adminViewExamId !== null) {
-    const exam = exams.find(e => e.id === adminViewExamId);
+    const exam = visibleExams.find(e => e.id === adminViewExamId);
     const results = resultsByExam[adminViewExamId] || [];
     if (exam) {
       if (adminViewStudentResult !== null) {
@@ -48,7 +52,11 @@ export default function ResultPage() {
     }
   }
 
-  const allResults = Object.values(resultsByExam).filter((rs): rs is ExamResultSummary[] => !!rs).flat();
+  const visibleExamIds = new Set(
+    visibleExams.map(e => e.id)
+  );
+
+  const allResults = Object.entries(resultsByExam).filter(([id]) => visibleExamIds.has(Number(id))).flatMap(([, results]) => results ?? []);
   const totalSubmissions = allResults.length;
   const passRate = totalSubmissions > 0 ? Math.round((allResults.filter(r => r.pass).length / totalSubmissions) * 100) : null;
   const avgScore = totalSubmissions > 0 ? Math.round(allResults.reduce((s, r) => s + r.pct, 0) / totalSubmissions) : null;
@@ -68,8 +76,8 @@ export default function ResultPage() {
       <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card">
         <div className="flex items-center justify-between mb-4"><div className="font-display text-[15px] font-bold text-secondary">📋 Exam-wise Results</div></div>
         {loading && <div className="text-center p-6 text-[13px] text-muted">Loading results…</div>}
-        {!loading && exams.length === 0 && <div className="text-center p-6 text-[13px] text-muted">No exams created yet.</div>}
-        {!loading && exams.map(e => {
+        {!loading && visibleExams.length === 0 && <div className="text-center p-6 text-[13px] text-muted">No approved exams yet.</div>}
+        {!loading && visibleExams.map(e => {
           const results = resultsByExam[e.id] || [];
           const passed = results.filter(r => r.pass).length;
           const avg = results.length > 0 ? Math.round(results.reduce((s, r) => s + r.pct, 0) / results.length) : null;
@@ -96,6 +104,7 @@ export default function ResultPage() {
         {loading ? (
           <div className="text-center p-6 text-[13px] text-muted">Loading results…</div>
         ) : (() => {
+          const hasAttemptableExam = visibleExams.length > 0;
           const students = users.filter(u => u.role === 'student');
           if (students.length === 0) return <div className="text-center p-6 text-[13px] text-muted">No students registered yet.</div>;
           return (
@@ -119,9 +128,9 @@ export default function ResultPage() {
                       <tr key={s.id} className="hover:bg-[rgba(43,127,184,.03)]">
                         <td className="font-semibold px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">{s.name}</td>
                         <td className="font-mono text-xs px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">{s.email}</td>
-                        <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">{latest ? <span className={`font-bold ${latest.pct >= 80 ? 'text-accent' : latest.pct >= 60 ? 'text-warning' : 'text-danger'}`}>{latest.pct}%</span> : <Badge cls="b-red">Not Attempted</Badge>}</td>
-                        <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">{latest?.certificateIssued ? <Badge cls="b-yellow">🏆 Issued</Badge> : <span className="text-xs text-muted">—</span>}</td>
-                        <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">{latest ? <Badge cls={latest.pass ? 'b-green' : 'b-red'}>{latest.pass ? 'PASS' : 'FAIL'}</Badge> : <Badge cls="b-yellow">—</Badge>}</td>
+                        <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">{!hasAttemptableExam ? (<span className="text-xs text-muted">—</span>) : latest ? (<span className={`font-bold ${latest.pct >= 80 ? 'text-accent' : latest.pct >= 60 ? 'text-warning' : 'text-danger'}`} > {latest.pct}%</span>) : (<Badge cls="b-red">Not Attempted</Badge>)}</td>
+                        <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">{!hasAttemptableExam ? (<span className="text-xs text-muted">—</span>) : latest?.certificateIssued ? (<Badge cls="b-yellow">🏆 Issued</Badge>) : (<span className="text-xs text-muted">—</span>)}</td>
+                        <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">{!hasAttemptableExam ? (<span className="text-xs text-muted">—</span>) : latest ? (<Badge cls={latest.pass ? 'b-green' : 'b-red'}>{latest.pass ? 'PASS' : 'FAIL'}</Badge>) : (<Badge cls="b-red">Not Attempted</Badge>)}</td>
                       </tr>
                     );
                   })}
@@ -139,7 +148,8 @@ function AdminExamDetail({ exam, results, users, dispatch }: { exam: Exam; resul
   const allStudents = (users || []).filter(u => u.role === 'student');
   const mcqQ = exam.mcqQ || [], codingP = exam.codingP || [], sqlP = exam.sqlP || [], webP = exam.webP || [];
   const attemptedIds = results.map(r => r.studentId);
-  const notAttempted = allStudents.filter(s => !attemptedIds.includes(s.id));
+  const canHaveAttempts = exam.status === "active" || exam.status === "closed";
+  const notAttempted = canHaveAttempts ? allStudents.filter(s => !attemptedIds.includes(s.id)) : [];
   const passed = results.filter(r => r.pass).length;
   const avg = results.length > 0 ? Math.round(results.reduce((s, r) => s + r.pct, 0) / results.length) : 0;
 
@@ -149,10 +159,12 @@ function AdminExamDetail({ exam, results, users, dispatch }: { exam: Exam; resul
 
   return (
     <div>
-      <div className="mb-3.5 flex items-center gap-2.5 flex-wrap">
+      <div className="mb-3.5 flex items-center justify-between gap-2.5 flex-wrap">
+        <div className='flex items-center gap-2.5 flex-wrap'>
+          <div className="font-display text-[15px] font-bold text-foreground">{exam.title}</div>
+          <Badge cls={exam.status === 'closed' ? 'b-red' : 'b-green'}>{exam.status === 'closed' ? 'Closed' : 'Active'}</Badge>
+        </div>
         <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 disabled:opacity-45 disabled:cursor-not-allowed px-3 py-1.5 text-[11.5px] rounded-lg bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary" onClick={() => dispatch({ type: 'SET', payload: { adminViewExamId: null } })}>← Back</button>
-        <div className="font-display text-[15px] font-bold">{exam.title}</div>
-        <Badge cls={exam.status === 'closed' ? 'b-red' : 'b-green'}>{exam.status === 'closed' ? 'Closed' : 'Active'}</Badge>
       </div>
       <div className="grid gap-3.5 grid-cols-4 mb-3.5">
         {([['👥', 'Attempted', results.length, 'var(--ac)'], ['✅', 'Passed', passed, 'var(--ac3)'], ['📊', 'Avg Score', avg + '%', 'var(--ac2)'], ['❌', 'Not Attempted', notAttempted.length, 'var(--danger)']] as const).map(([i, l, v, c]) => (

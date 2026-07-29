@@ -34,6 +34,7 @@ export default function ExamConfig() {
   const [saving, setSaving] = useState(false);
   const [formErr, setFormErr] = useState('');
   const [busyId, setBusyId] = useState<number | null>(null); // per-row action in flight (close/open/delete/toggle)
+  const [confirmAction, setConfirmAction] = useState<{ examId: number; type: "close" | "open"; } | null>(null);
 
   const blankForm: ExamFormState = { title: '', mode: 'both', duration: 75, date: '', startTime: '', endTime: '', instructions: '', showResult: true, isFinalExam: false, webcamEnabled: true, maxTabSwitches: 5, randomizeQ: false, randomizeOpts: false, mcqIds: [], codingIds: [], sqlIds: [], webIds: [] };
 
@@ -244,71 +245,97 @@ export default function ExamConfig() {
         </div>
         {exams.length === 0 && <div className="text-center p-7.5 text-[13px] text-muted">No exams yet.</div>}
         {exams.length > 0 && (
-          <div className="overflow-x-auto border border-line rounded-[10px]"><table className="w-full border-collapse"><thead><tr className="bg-surface-2"><th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Title</th><th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Mode</th><th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Duration</th><th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Window</th><th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Result</th><th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Approval</th><th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Status</th><th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Actions</th></tr></thead>
-            <tbody>{exams.map(e => {
-              const a = checkAccess(e), closed = e.status === 'closed', rowBusy = busyId === e.id;
-              return (
-                <tr key={e.id} className="hover:bg-[rgba(43,127,184,.03)]">
-                  <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground font-semibold">{e.title}{e.isFinalExam && <Badge cls="b-red" style={{ marginLeft: 6 }}>🏁 Final</Badge>}</td>
-                  <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground"><Badge cls="b-purple">{e.mode}</Badge></td>
-                  <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">{e.duration}m</td>
-                  <td className="px-3.5 py-2.5 border-t border-line text-[11px] text-muted font-mono">
-                    {e.startTime && e.endTime ? (
-                      <>
-                        <div>
-                          {new Date(e.startTime).toLocaleDateString("en-IN", {
-                            day: "2-digit",
-                            month: "short",
-                            year: "numeric",
-                          })}
-                        </div>
-
-                        <div>
-                          {new Date(e.startTime).toLocaleTimeString("en-IN", {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                          {" - "}
-                          {new Date(e.endTime).toLocaleTimeString("en-IN", {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                        </div>
-                      </>
-                    ) : (
-                      "—"
-                    )}</td>
-                  <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground"><Badge cls={e.showResult ? 'b-green' : 'b-red'}>{e.showResult ? 'Visible' : 'Hidden'}</Badge></td>
-                  <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">
-                    {e.status === 'pending_approval' && <Badge cls="b-yellow">⏳ Pending</Badge>}
-                    {e.status === 'rejected' && <Badge cls="b-red">✕ Rejected</Badge>}
-                    {e.status === 'draft' && <Badge cls="b-blue">✎ Draft</Badge>}
-                    {(e.status === 'active' || e.status === 'closed') && <Badge cls="b-green">✓ Approved</Badge>}
-                  </td>
-                  <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">{closed ? <Badge cls="b-red">Closed</Badge> : e.status === 'draft' ? <Badge cls="b-blue">Draft</Badge> : e.status === 'pending_approval' ? <Badge cls="b-yellow">Awaiting Admin</Badge> : e.status === 'rejected' ? <Badge cls="b-red">Rejected</Badge> : a.ok ? <Badge cls="b-green">Live</Badge> : a.status === 'upcoming' ? <Badge cls="b-blue">Soon</Badge> : <Badge cls="b-yellow">Expired</Badge>}</td>
-                  <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground"><div className="flex gap-1">
-                    {(e.status === 'draft' || e.status === 'rejected' || e.status === 'pending_approval') && (
-                      <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" title="Edit exam" onClick={() => openEdit(e)}>✏️ Edit</button>
-                    )}
-                    {e.status === 'draft' && (
-                      <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={rowBusy} title="Submit for approval" onClick={() => runRowAction(e.id, submitExamForApproval)}>📤 Submit</button>
-                    )}
-                    <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" title="Bulk questions (Excel)" onClick={() => dispatch({ type: 'SET', payload: { bulkExamId: e.id } })}><i className="ti ti-table-import" aria-hidden="true" /></button>
-                    <button
-                      className={`inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed ${e.showResult !== false ? 'bg-[rgba(26,166,194,.08)] text-accent border border-[rgba(26,166,194,.24)] hover:bg-[rgba(26,166,194,.16)]' : 'bg-[rgba(224,144,42,.08)] text-warning border border-[rgba(224,144,42,.24)] hover:bg-[rgba(224,144,42,.16)]'}`}
-                      disabled={rowBusy}
-                      title={e.showResult !== false ? 'Results visible — click to hide' : 'Results hidden — click to release'}
-                      onClick={() => runRowAction(e.id, toggleExamResult)}
-                    >{e.showResult !== false ? '👁 Visible' : '🔒 Hidden'}</button>
-                    {e.status !== 'pending_approval' && e.status !== 'rejected' && e.status !== 'draft' && (!closed
-                      ? <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-[rgba(224,144,42,.08)] text-warning border border-[rgba(224,144,42,.24)] hover:bg-[rgba(224,144,42,.16)] px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={rowBusy} title="Close" onClick={() => runRowAction(e.id, closeExam)}>⛔</button>
-                      : <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-[rgba(26,166,194,.08)] text-accent border border-[rgba(26,166,194,.24)] hover:bg-[rgba(26,166,194,.16)] px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={rowBusy} title="Re-open" onClick={() => runRowAction(e.id, openExam)}>↺</button>)}
-                    <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-[rgba(224,69,94,.08)] text-danger border border-[rgba(224,69,94,.22)] hover:bg-[rgba(224,69,94,.16)] px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={rowBusy} title="Delete" onClick={() => dispatch({ type: 'SET', payload: { deleteExamId: e.id } })}>🗑</button>
-                  </div></td>
+          <div className="overflow-x-auto border border-line rounded-[10px]">
+            <table className="w-full border-collapse">
+              <thead>
+                <tr className="bg-surface-2">
+                  <th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Title</th>
+                  <th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Mode</th>
+                  <th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Duration</th>
+                  <th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Window</th>
+                  <th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Result</th>
+                  <th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Approval</th>
+                  <th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Status</th>
+                  <th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Actions</th>
                 </tr>
-              );
-            })}</tbody>
-          </table></div>
+              </thead>
+              <tbody>{exams.map(e => {
+                const a = checkAccess(e), closed = e.status === 'closed', rowBusy = busyId === e.id;
+                return (
+                  <tr key={e.id} className="hover:bg-[rgba(43,127,184,.03)]">
+                    <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground font-semibold">{e.title}{e.isFinalExam && <Badge cls="b-red" style={{ marginLeft: 6 }}>🏁 Final</Badge>}</td>
+                    <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground"><Badge cls="b-purple">{e.mode}</Badge></td>
+                    <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">{e.duration}m</td>
+                    <td className="px-3.5 py-2.5 border-t border-line text-[11px] text-muted font-mono">
+                      {e.startTime && e.endTime ? (
+                        <>
+                          <div>
+                            {new Date(e.startTime).toLocaleDateString("en-IN", {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                            })}
+                          </div>
+
+                          <div>
+                            {new Date(e.startTime).toLocaleTimeString("en-IN", {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                            {" - "}
+                            {new Date(e.endTime).toLocaleTimeString("en-IN", {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </div>
+                        </>
+                      ) : (
+                        "—"
+                      )}</td>
+                    <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground"><Badge cls={e.showResult ? 'b-green' : 'b-red'}>{e.showResult ? 'Visible' : 'Hidden'}</Badge></td>
+                    <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">
+                      {e.status === 'pending_approval' && <Badge cls="b-yellow">⏳ Pending</Badge>}
+                      {e.status === 'rejected' && <Badge cls="b-red">✕ Rejected</Badge>}
+                      {e.status === 'draft' && <Badge cls="b-blue">✎ Draft</Badge>}
+                      {(e.status === 'active' || e.status === 'closed') && <Badge cls="b-green">✓ Approved</Badge>}
+                    </td>
+                    <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">{closed ? <Badge cls="b-red">Closed</Badge> : e.status === 'draft' ? <Badge cls="b-blue">Draft</Badge> : e.status === 'pending_approval' ? <Badge cls="b-yellow">Pending Approval</Badge> : e.status === 'rejected' ? <Badge cls="b-red">Rejected</Badge> : a.ok ? <Badge cls="b-green">Live</Badge> : a.status === 'upcoming' ? <Badge cls="b-blue">Soon</Badge> : <Badge cls="b-yellow">Expired</Badge>}</td>
+                    <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground"><div className="flex flex-wrap gap-1 items-center">
+                      {e.status === "pending_approval" && (
+                        <Badge cls="b-yellow">
+                          ⏳ Waiting for Approval
+                        </Badge>
+                      )}
+                      {(e.status === 'draft' || e.status === 'rejected') && (
+                        <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" title="Edit exam" onClick={() => openEdit(e)}>✏️ Edit</button>
+                      )}
+                      {e.status === 'draft' && (
+                        <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={rowBusy} title="Submit for approval" onClick={() => runRowAction(e.id, submitExamForApproval)}>📤 Submit</button>
+                      )}
+                      {(e.status === "draft" || e.status === "rejected") && (
+                        <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" title="Bulk questions (Excel)" onClick={() => dispatch({ type: 'SET', payload: { bulkExamId: e.id } })}><i className="ti ti-table-import" aria-hidden="true" /></button>
+                      )}
+
+                      {(e.status === "active" || e.status === "closed") && (
+                        <button className={`inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed ${e.showResult !== false
+                          ? "bg-[rgba(26,166,194,.08)] text-accent border border-[rgba(26,166,194,.24)] hover:bg-[rgba(26,166,194,.16)]"
+                          : "bg-[rgba(224,144,42,.08)] text-warning border border-[rgba(224,144,42,.24)] hover:bg-[rgba(224,144,42,.16)]"}`} disabled={rowBusy}
+                          title={e.showResult ? "Results visible — click to hide" : "Results hidden — click to release"}
+                          onClick={() => runRowAction(e.id, toggleExamResult)}
+                        >{e.showResult ? "👁 Visible" : "🔒 Hidden"}
+                        </button>
+                      )}
+                      {e.status !== 'pending_approval' && e.status !== 'rejected' && e.status !== 'draft' && (!closed
+                        ? <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-[rgba(224,144,42,.08)] text-warning border border-[rgba(224,144,42,.24)] hover:bg-[rgba(224,144,42,.16)] px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={rowBusy} title="Close" onClick={() => setConfirmAction({ examId: e.id, type: "close", })}>{rowBusy ? "Closing..." : "⛔"}</button>
+                        : <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-[rgba(26,166,194,.08)] text-accent border border-[rgba(26,166,194,.24)] hover:bg-[rgba(26,166,194,.16)] px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={rowBusy} title="Re-open" onClick={() => setConfirmAction({ examId: e.id, type: "open", })}>{rowBusy ? "Opening..." : "↺"}</button>)}
+                      {(e.status === "draft" || e.status === "rejected" || e.status === "active" || e.status === "closed") && (
+                        <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-[rgba(224,69,94,.08)] text-danger border border-[rgba(224,69,94,.22)] hover:bg-[rgba(224,69,94,.16)] px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={rowBusy} title="Delete" onClick={() => dispatch({ type: 'SET', payload: { deleteExamId: e.id } })}>🗑</button>
+                      )}
+                    </div></td>
+                  </tr>
+                );
+              })}</tbody>
+            </table></div>
         )}
         {exams.some(e => e.status === 'rejected') && (
           <div className="mt-3 text-xs text-muted">
@@ -323,10 +350,13 @@ export default function ExamConfig() {
         <div className="fixed inset-0 bg-[rgba(22,58,94,.32)] backdrop-blur-[5px] z-500 flex items-center justify-center p-4.5"><div className="bg-surface border border-line-strong rounded-[18px] p-7 max-h-[88vh] overflow-y-auto shadow-card-xl w-90 text-center">
           <div className="text-[44px] mb-3">⚠️</div>
           <div className="font-display text-[17px] font-bold text-danger mb-2">
-            Delete this exam?
+            Delete Exam?
           </div>
+          <div className='font-display text-[17px] font-bold text-foreground mb-2'>{exams.find(e => e.id === deleteExamId)?.title}</div>
           <div className="text-[13px] text-muted mb-5">
-            This cannot be undone — the exam and exam data will be permanently removed.
+            This will permanently remove the exam,
+            its question mappings and all related data.
+            This action cannot be undone.
           </div>
           <div className="flex gap-2 justify-center">
             <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-[rgba(224,69,94,.08)] text-danger border border-[rgba(224,69,94,.22)] hover:bg-[rgba(224,69,94,.16)] cursor-pointer px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={busyId === deleteExamId} onClick={doDelete}>{busyId === deleteExamId ? 'Deleting…' : 'Yes, Delete'}</button>
@@ -334,6 +364,27 @@ export default function ExamConfig() {
           </div>
 
         </div>
+        </div>
+      )}
+
+      {confirmAction && (
+        <div className="fixed inset-0 bg-[rgba(22,58,94,.32)] backdrop-blur-[5px] z-500 flex items-center justify-center p-4.5">
+          <div className="bg-surface border border-line-strong rounded-[18px] p-7 shadow-card-xl w-90 text-center">
+            <div className="text-[44px] mb-3">{confirmAction.type === "close" ? "⛔" : "↺"}</div>
+            <div className="font-display text-[17px] font-bold text-secondary mb-2"> {confirmAction.type === "close" ? "Close this exam?" : "Re-open this exam?"}</div>
+            <div className="font-display text-[16px] font-bold text-foreground mb-2"> {exams.find(e => e.id === confirmAction.examId)?.title}</div>
+            <div className="text-[13px] text-muted mb-5"> {confirmAction.type === "close" ? "Students will no longer be able to continue attempting this exam." : "This exam will become available again according to its scheduled time."}</div>
+            <div className="flex gap-2 justify-center">
+              <button className="inline-flex items-center gap-1.5 font-sans font-semibold text-white border border-transparent shadow-card-lg bg-(image:--grad) px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45"
+                disabled={busyId === confirmAction.examId} onClick={async () => {
+                  const id = confirmAction.examId; const type = confirmAction.type; setConfirmAction(null);
+                  await runRowAction(id, type === "close" ? closeExam : openExam);
+                }}>{confirmAction.type === "close" ? "Yes, Close" : "Yes, Re-open"}</button>
+              <button className="inline-flex items-center gap-1.5 font-sans font-semibold bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3 py-1.5 text-[11.5px] rounded-lg"
+                onClick={() => setConfirmAction(null)}
+              >Cancel</button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -377,7 +428,7 @@ export default function ExamConfig() {
               <label className="flex items-center gap-1.75 cursor-pointer text-[12.5px] text-foreground"><input type="checkbox" checked={!!examForm.isFinalExam} onChange={e => setForm({ isFinalExam: e.target.checked })} className="w-auto" /> Mark as Final Exam</label>
             </div>
             <div className="text-[11.5px] text-muted mt-2 leading-[1.6]">
-              This exam must be approved (by the Head Admin, or by any peer faculty) before students can see or attempt it.
+              This exam must be approved by the Head Administrator before it becomes available to students.
             </div>
           </div>
           <div className="bg-surface-2 rounded-lg px-3.5 py-3 mb-3 border border-line">
@@ -414,14 +465,11 @@ export default function ExamConfig() {
           <div className="flex gap-2 mt-1">
             {(() => {
               const currentStatus = editExamId ? exams.find(e => e.id === editExamId)?.status : null;
-              if (currentStatus === 'pending_approval') {
-                return <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 w-full justify-center disabled:opacity-45 disabled:cursor-not-allowed" disabled={!examForm.title || saving} onClick={saveDraft}>{saving ? 'Saving…' : '💾 Save Edits (stays in approval queue)'}</button>;
-              }
               if (currentStatus === 'rejected') {
                 return (
                   <>
-                    <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary w-full justify-center disabled:opacity-45 disabled:cursor-not-allowed" disabled={!examForm.title || saving} onClick={saveDraft}>{saving ? 'Saving…' : '💾 Save as Draft'}</button>
-                    <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 w-full justify-center disabled:opacity-45 disabled:cursor-not-allowed" disabled={!examForm.title || saving} onClick={saveExam}>{saving ? 'Submitting…' : '📤 Resubmit for Approval'}</button>
+                    <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary w-full justify-center cursor-pointer px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={!examForm.title || saving} onClick={saveDraft}>{saving ? 'Saving…' : '💾 Save as Draft'}</button>
+                    <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 w-full justify-center cursor-pointer px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={!examForm.title || saving} onClick={saveExam}>{saving ? 'Submitting…' : '📤 Resubmit for Approval'}</button>
                   </>
                 );
               }

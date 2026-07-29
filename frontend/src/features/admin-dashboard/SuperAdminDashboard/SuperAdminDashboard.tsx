@@ -52,10 +52,9 @@ export default function SuperAdminDashboard() {
       }
     })();
     return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [exams.length, users.length]);
+  }, [exams, users.length]);
 
-  const pendingExams = exams.filter(e => e.status === 'pending_approval');
+  const pendingExams = React.useMemo(() => exams.filter(e => e.status === "pending_approval"), [exams]);
 
   return (
     <div>
@@ -72,7 +71,11 @@ export default function SuperAdminDashboard() {
             <div className="text-[13px] text-muted">Nothing waiting — you're all caught up. 🎉</div>
           ) : pendingExams.slice(0, 5).map(e => (
             <div key={e.id} className="flex items-center justify-between py-2 border-b border-line">
-              <div><div className="font-semibold text-[13px]">{e.title}</div><div className="text-[11px] text-muted">by {e.createdBy || 'Faculty'}</div></div>
+              <div>
+                <div className="font-semibold text-[13px] text-foreground">{e.title}</div>
+                <div className="text-[11px] text-muted">Faculty: {e.createdBy || "Faculty"}</div>
+                <div className="text-[11px] text-muted">{e.mode.toUpperCase()} • {e.duration} min</div>
+              </div>
               <Button variant="primary" size="sm" onClick={() => dispatch({ type: 'SET', payload: { page: 'examapprovals' } })}>Review →</Button>
             </div>
           ))}

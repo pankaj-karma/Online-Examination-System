@@ -9,10 +9,7 @@ export interface ModalProps {
 
 export default function Modal({ title, children, onClose, width = 530 }: ModalProps) {
   return (
-    <div
-      className="fixed inset-0 bg-[rgba(22,58,94,0.32)] backdrop-blur-[5px] z-500 flex items-center justify-center p-4.5"
-      onClick={e => e.target === e.currentTarget && onClose?.()}
-    >
+    <div className="fixed inset-0 bg-[rgba(22,58,94,0.32)] backdrop-blur-[5px] z-500 flex items-center justify-center p-4.5">
       <div className="bg-surface border border-line-strong rounded-[18px] p-7 max-h-[88vh] overflow-y-auto shadow-card-xl" style={{ width }}>
         <div className="flex items-center justify-between mb-4.5">
           <div className="font-display text-[17px] font-bold text-secondary">{title}</div>

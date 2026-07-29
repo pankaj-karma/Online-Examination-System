@@ -1000,7 +1000,7 @@ Verify a certificate by its ID (public endpoint for verification).
 Platform-wide analytics summary.
 
 - **Auth Required:** Yes
-- **Roles:** `superadmin`, `faculty`, `examiner`
+- **Roles:** `superadmin`, `faculty`
 
 **Success Response (200):**
 ```json

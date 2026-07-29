@@ -13,7 +13,6 @@ import Sidebar from '../components/Sidebar/Sidebar';
 import Navbar from '../components/Navbar/Navbar';
 import AdminDashboard from '../features/faculty-dashboard/AdminDashboard/AdminDashboard';
 import StudentDashboard from '../features/student-dashboard/StudentDashboard/StudentDashboard';
-import ExaminerDashboard from '../features/legacy/ExaminerDashboard/ExaminerDashboard';
 import SuperAdminDashboard from '../features/admin-dashboard/SuperAdminDashboard/SuperAdminDashboard';
 import UserManagement from '../features/admin-dashboard/UserManagement/UserManagement';
 import ExamApprovals from '../features/admin-dashboard/ExamApprovals/ExamApprovals';
@@ -30,7 +29,6 @@ import MyResults from '../features/student-dashboard/MyResults/MyResults';
 import ExamPage from '../features/student-dashboard/ExamPage/ExamPage';
 import ExamManagement from '../features/admin-dashboard/ExamManagement/ExamManagement';
 import MyCertificates from '../features/student-dashboard/MyCertificates/MyCertificates';
-import FacultyPeerApprovals from '../features/faculty-dashboard/FacultyPeerApprovals/FacultyPeerApprovals';
 import LiveMonitor from '../features/shared/LiveMonitor/LiveMonitor';
 
 function StudentExamList() {
@@ -84,7 +82,7 @@ function StudentExamList() {
 
   return (
     <div>
-      <div className="font-display text-[15px] font-bold mb-3.5">Available Exams</div>
+      <div className="font-display text-[15px] font-bold mb-3.5 text-foreground">Available Exams</div>
       {active.map(e => {
         const a = checkAccess(e);
         const submitted = submittedExamIds.has(e.id);
@@ -92,7 +90,7 @@ function StudentExamList() {
           <Card key={e.id}>
             <div className="flex items-center justify-between mb-3">
               <div>
-                <div className="font-display text-[15px] font-bold">{e.title}</div>
+                <div className="font-display text-[15px] font-bold text-foreground">{e.title}</div>
                 <div className="text-[11px] text-muted mt-0.75">{e.date || 'Any time'} · {e.duration} min · {e.mode}</div>
               </div>
               <Badge cls={submitted ? 'b-blue' : a.ok ? 'b-green' : a.status === 'upcoming' ? 'b-blue' : 'b-red'}>
@@ -136,8 +134,6 @@ function PageContent() {
   const { role, page } = state;
   const isSuperAdmin = role === 'superadmin';
   const isFaculty = role === 'faculty';
-  // 'examiner' isn't a real role in the current backend; unreachable, kept for type parity.
-  const isExaminer = (role as string) === 'examiner';
 
   if (isSuperAdmin) {
     if (page === 'dashboard') return <SuperAdminDashboard />;
@@ -158,16 +154,8 @@ function PageContent() {
     if (page === 'questions') return <QuestionBank />;
     if (page === 'exams') return <ExamConfig />;
     if (page === 'livemonitor') return <LiveMonitor />;
-    if (page === 'peerapprovals') return <FacultyPeerApprovals />;
     if (page === 'results') return <ResultPage />;
     if (page === 'students') return <StudentList />;
-    if (page === 'analytics') return <Analytics />;
-    if (page === 'profile') return <Profile />;
-    if (page === 'chpw') return <ChangePw />;
-  }
-  if (isExaminer) {
-    if (page === 'dashboard') return <ExaminerDashboard />;
-    if (page === 'results') return <ResultPage />;
     if (page === 'analytics') return <Analytics />;
     if (page === 'profile') return <Profile />;
     if (page === 'chpw') return <ChangePw />;

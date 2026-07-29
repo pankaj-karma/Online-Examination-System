@@ -11,6 +11,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import com.testnexus.exception.UserAlreadyLoggedInException;
+
 import java.util.HashMap;
 import java.util.Map;
 
@@ -36,9 +38,17 @@ public class GlobalExceptionHandler {
                 .body(Map.of("error", ex.getMessage()));
     }
 
-    // Deactivated account (AccountStatus.INACTIVE) — fails Spring Security pre-auth checks
+    @ExceptionHandler(UserAlreadyLoggedInException.class)
+    public ResponseEntity<?> handleUserAlreadyLoggedIn(UserAlreadyLoggedInException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", ex.getMessage()));
+    }
+
+    // Deactivated account (AccountStatus.INACTIVE) — fails Spring Security pre-auth
+    // checks
     @ExceptionHandler(org.springframework.security.authentication.AccountStatusException.class)
-    public ResponseEntity<Map<String, Object>> handleAccountStatus(org.springframework.security.authentication.AccountStatusException ex) {
+    public ResponseEntity<Map<String, Object>> handleAccountStatus(
+            org.springframework.security.authentication.AccountStatusException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(Map.of("error", "Your account has been deactivated. Contact your Head Admin."));
     }
@@ -50,14 +60,18 @@ public class GlobalExceptionHandler {
                 .body(Map.of("error", "You don't have permission to access this resource"));
     }
 
-    /** Business rule violations expressed with IllegalArgumentException (email taken, etc.) */
+    /**
+     * Business rule violations expressed with IllegalArgumentException (email
+     * taken, etc.)
+     */
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, Object>> handleIllegalArg(IllegalArgumentException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(Map.of("error", ex.getMessage()));
     }
 
-    // Business/state rule violations (exam already submitted, invalid status transition, etc.)
+    // Business/state rule violations (exam already submitted, invalid status
+    // transition, etc.)
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<Map<String, Object>> handleIllegalState(IllegalStateException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)

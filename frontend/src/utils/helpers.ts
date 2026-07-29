@@ -156,10 +156,16 @@ export const scoreCalc = (
  * object, etc. are all valid throw targets) — this checks rather than blindly asserting.
  */
 export const getErrorMessage = (err: unknown, fallback = 'Something went wrong. Please try again.'): string => {
-  if (err instanceof Error) return err.message || fallback;
-  if (typeof err === 'string') return err || fallback;
-  if (err && typeof err === 'object' && 'message' in err && typeof (err as { message: unknown }).message === 'string') {
-    return (err as { message: string }).message || fallback;
+  if (err && typeof err === 'object') {
+    if ('response' in err && err.response && typeof err.response === 'object') {
+      const response = err.response as { data?: { error?: string; message?: string; }; };
+      if (response.data?.error) { return response.data.error; }
+      if (response.data?.message) { return response.data.message; }
+    }
+    if ('message' in err && typeof (err as { message?: unknown }).message === 'string') {
+      return (err as { message: string }).message;
+    }
   }
+  if (typeof err === 'string') { return err; }
   return fallback;
 };

@@ -131,9 +131,6 @@ features/
                       MyCertificates, ExamAnalysis
   shared/             Reachable by more than one role: QuestionBank, ResultPage, Analytics,
                       LiveMonitor, Profile, ChangePw
-  legacy/             ExaminerDashboard — the 'examiner' role doesn't exist in the real
-                      backend (only SUPERADMIN/FACULTY/STUDENT), so this is unreachable;
-                      kept for parity rather than deleted
 components/   Reusable UI pieces (CodeEditor, SQLEditor, WebDevEditor, Timer, WebcamMonitor,
               QuestionCard, ResultCard, ScoreRing, StatCard, Certificate, Sidebar, Navbar,
               Modal, Badge, Logo) — cross-cutting, not role-specific, so these stay outside

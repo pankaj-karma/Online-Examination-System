@@ -4,9 +4,8 @@ import { logout as authLogout } from '../../services/authService';
 import { checkAccess } from '../../utils/helpers';
 import { LogoMark } from '../Logo/Logo';
 
-// 'examiner' role doesn't exist in the real backend (SUPERADMIN/FACULTY/STUDENT only).
-const ROLE_LABEL: Record<string, string> = { superadmin: 'Head Admin', faculty: 'Faculty', examiner: 'Examiner', student: 'Student' };
-const PANEL_LABEL: Record<string, string> = { superadmin: 'Head Admin Panel', faculty: 'Faculty Panel', examiner: 'Examiner Panel', student: 'Student Portal' };
+const ROLE_LABEL: Record<string, string> = { superadmin: 'Head Admin', faculty: 'Faculty', student: 'Student' };
+const PANEL_LABEL: Record<string, string> = { superadmin: 'Head Admin Panel', faculty: 'Faculty Panel', student: 'Student Portal' };
 
 interface NavItem {
   id: string;
@@ -30,14 +29,17 @@ export default function Sidebar() {
   const pendingApprovals = exams.filter(e => e.status === 'pending_approval').length;
 
   const superAdminNav: NavSection[] = [
-    { sec: 'Overview', items: [{ id: 'dashboard', ico: 'ti-dashboard', lbl: 'Dashboard' }, { id: 'examapprovals', ico: 'ti-clipboard-check', lbl: 'Exam Approvals', badge: pendingApprovals > 0 ? pendingApprovals : null }, { id: 'exammanagement', ico: 'ti-clipboard-list', lbl: 'Exam Management' }, { id: 'livemonitor', ico: 'ti-eye', lbl: 'Live Monitor', liveBadge: liveCount > 0 }, { id: 'certificates', ico: 'ti-certificate', lbl: 'Certificates' }, { id: 'analytics', ico: 'ti-chart-line', lbl: 'Analytics' }] },
+    { sec: 'Overview', items: [{ id: 'dashboard', ico: 'ti-dashboard', lbl: 'Dashboard' }, { id: 'examapprovals', ico: 'ti-clipboard-check', lbl: 'Exam Approvals', badge: pendingApprovals > 0 ? pendingApprovals : null }, { id: 'exammanagement', ico: 'ti-clipboard-list', lbl: 'Exam Management' }] },
     { sec: 'People', items: [{ id: 'faculty', ico: 'ti-user-star', lbl: 'Manage Faculty' }, { id: 'students', ico: 'ti-users', lbl: 'Manage Students' }] },
-    { sec: 'Content', items: [{ id: 'questions', ico: 'ti-question-mark', lbl: 'Question Bank' }, { id: 'results', ico: 'ti-chart-bar', lbl: 'Results' }] },
+    { sec: 'Content', items: [{ id: 'questions', ico: 'ti-question-mark', lbl: 'Question Bank' }, { id: 'results', ico: 'ti-chart-bar', lbl: 'Results' }, { id: 'analytics', ico: 'ti-chart-line', lbl: 'Analytics' }, { id: 'certificates', ico: 'ti-certificate', lbl: 'Certificates' }] },
+    { sec: 'Monitoring', items: [{ id: 'livemonitor', ico: 'ti-eye', lbl: 'Live Monitor', liveBadge: liveCount > 0 }] },
     { sec: 'Account', items: [{ id: 'profile', ico: 'ti-user', lbl: 'My Profile' }] },
   ];
   const facultyNav: NavSection[] = [
-    { sec: 'Overview', items: [{ id: 'dashboard', ico: 'ti-dashboard', lbl: 'Dashboard' }, { id: 'results', ico: 'ti-chart-bar', lbl: 'Results' }, { id: 'students', ico: 'ti-users', lbl: 'Students' }, { id: 'analytics', ico: 'ti-chart-line', lbl: 'Analytics' }] },
-    { sec: 'Content', items: [{ id: 'questions', ico: 'ti-question-mark', lbl: 'Question Bank' }, { id: 'exams', ico: 'ti-clipboard-list', lbl: 'Exam Config' }, { id: 'livemonitor', ico: 'ti-eye', lbl: 'Live Monitor', liveBadge: liveCount > 0 }, { id: 'peerapprovals', ico: 'ti-clipboard-check', lbl: 'Exam Approvals', badge: exams.filter(e => e.status === 'pending_approval').length > 0 ? exams.filter(e => e.status === 'pending_approval').length : null }] },
+    { sec: 'Overview', items: [{ id: 'dashboard', ico: 'ti-dashboard', lbl: 'Dashboard' }] },
+    { sec: 'Content', items: [{ id: 'questions', ico: 'ti-question-mark', lbl: 'Question Bank' }, { id: 'exams', ico: 'ti-clipboard-list', lbl: 'Exam Config' },  ] },
+    { sec: 'Monitoring', items: [{ id: 'livemonitor', ico: 'ti-eye', lbl: 'Live Monitor', liveBadge: liveCount > 0 }] },
+    { sec: 'Academic', items: [{ id: 'students', ico: 'ti-users', lbl: 'Students' }, { id: 'results', ico: 'ti-chart-bar', lbl: 'Results' }, { id: 'analytics', ico: 'ti-chart-line', lbl: 'Analytics' }] },
     { sec: 'Account', items: [{ id: 'profile', ico: 'ti-user', lbl: 'My Profile' }] },
   ];
   const studentNav: NavSection[] = [

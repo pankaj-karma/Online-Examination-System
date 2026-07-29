@@ -5,6 +5,7 @@ import com.testnexus.entity.RefreshToken;
 import com.testnexus.entity.User;
 import com.testnexus.entity.User.Role;
 import com.testnexus.entity.UserSession;
+import com.testnexus.exception.UserAlreadyLoggedInException;
 import com.testnexus.repository.RefreshTokenRepository;
 import com.testnexus.repository.UserRepository;
 import com.testnexus.repository.UserSessionRepository;
@@ -31,31 +32,44 @@ public class AuthService {
     private final AuditLogService auditLogService;
 
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder,
-                       JwtUtil jwtUtil, AuthenticationManager authenticationManager,
-                       UserSessionRepository userSessionRepository, RefreshTokenRepository refreshTokenRepository,
-                       AuditLogService auditLogService) {
-        this.userRepository = userRepository; this.passwordEncoder = passwordEncoder;
-        this.jwtUtil = jwtUtil; this.authenticationManager = authenticationManager;
-        this.userSessionRepository = userSessionRepository; this.refreshTokenRepository = refreshTokenRepository;
+            JwtUtil jwtUtil, AuthenticationManager authenticationManager,
+            UserSessionRepository userSessionRepository, RefreshTokenRepository refreshTokenRepository,
+            AuditLogService auditLogService) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtUtil = jwtUtil;
+        this.authenticationManager = authenticationManager;
+        this.userSessionRepository = userSessionRepository;
+        this.refreshTokenRepository = refreshTokenRepository;
         this.auditLogService = auditLogService;
     }
 
-    // Any new login replaces the previous session entirely — enforces Single Active Session.
+    // Any new login replaces the previous session entirely — enforces Single Active
+    // Session.
     @Transactional
     public AuthDto.AuthResponse login(AuthDto.LoginRequest req) {
         Authentication auth = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(req.getEmail(), req.getPassword()));
         User user = (User) auth.getPrincipal();
 
+        // Single Active Session
+        if (userSessionRepository.findByUserId(user.getId()).isPresent()) {
+            throw new UserAlreadyLoggedInException("This account is already logged in on another device.\r\n" + //
+                                "Please log out from the active session before signing in again.");
+        }
         String sessionId = jwtUtil.generateOpaqueId();
         startNewSession(user, sessionId);
         String refreshToken = issueRefreshToken(user);
         auditLogService.log(user, "LOGIN", "User", user.getId(), null, null);
-        return buildResponse(jwtUtil.generateToken(user, sessionId), refreshToken, user);
+        return buildResponse(
+                jwtUtil.generateToken(user, sessionId),
+                refreshToken,
+                user);
     }
 
     public AuthDto.AuthResponse register(AuthDto.RegisterRequest req) {
-        if (userRepository.existsByEmail(req.getEmail())) throw new IllegalArgumentException("Email is already registered");
+        if (userRepository.existsByEmail(req.getEmail()))
+            throw new IllegalArgumentException("Email is already registered");
         User user = User.builder().name(req.getName()).email(req.getEmail())
                 .password(passwordEncoder.encode(req.getPassword()))
                 .role(Role.ROLE_STUDENT).branch(req.getBranch()).year(req.getYear()).build();
@@ -66,12 +80,14 @@ public class AuthService {
         return buildResponse(jwtUtil.generateToken(user, sessionId), refreshToken, user);
     }
 
-    // Issues a new access token from a still-valid refresh token, without requiring a
-    // full re-login. Does not touch the active session — only the access token is renewed.
+    // Issues a new access token from a still-valid refresh token, without requiring
+    // a full re-login. Does not touch the active session — only the access token is
+    // renewed.
     public AuthDto.RefreshResponse refresh(String refreshTokenValue) {
         RefreshToken stored = refreshTokenRepository.findByToken(refreshTokenValue)
                 .orElseThrow(() -> new BadCredentialsException("Invalid refresh token"));
-        if (!stored.isValid()) throw new BadCredentialsException("Refresh token has expired or been revoked");
+        if (!stored.isValid())
+            throw new BadCredentialsException("Refresh token has expired or been revoked");
         User user = userRepository.findById(stored.getUserId())
                 .orElseThrow(() -> new BadCredentialsException("Account no longer exists"));
         String sessionId = userSessionRepository.findByUserId(user.getId())
@@ -84,8 +100,8 @@ public class AuthService {
         return new AuthDto.RefreshResponse(jwtUtil.generateToken(user, sessionId));
     }
 
-    // Ends this user's active session and revokes their refresh token — after this, both the
-    // access token in hand and any refresh token are rejected everywhere.
+    // Ends this user's active session and revokes their refresh token — after this,
+    // both the access token in hand and any refresh token are rejected everywhere.
     @Transactional
     public void logout(User user) {
         userSessionRepository.deleteByUserId(user.getId());
@@ -94,25 +110,16 @@ public class AuthService {
     }
 
     private void startNewSession(User user, String sessionId) {
-        userSessionRepository.deleteByUserId(user.getId());
         userSessionRepository.save(new UserSession(user.getId(), sessionId, null, null));
     }
 
     private String issueRefreshToken(User user) {
         refreshTokenRepository.deleteByUserId(user.getId());
         String token = jwtUtil.generateOpaqueId();
-        refreshTokenRepository.save(new RefreshToken(user.getId(), token, LocalDateTime.now().plusDays(REFRESH_TOKEN_DAYS)));
+        refreshTokenRepository
+                .save(new RefreshToken(user.getId(), token, LocalDateTime.now().plusDays(REFRESH_TOKEN_DAYS)));
         return token;
     }
-
-    // private Role parseRole(String roleStr) {
-    //     return switch (roleStr.toLowerCase()) {
-    //         case "superadmin", "headadmin" -> Role.ROLE_SUPERADMIN;
-    //         case "faculty", "admin" -> Role.ROLE_FACULTY; // "admin" kept for backward compat with older API callers
-    //         case "student" -> Role.ROLE_STUDENT;
-    //         default -> throw new IllegalArgumentException("Invalid role: " + roleStr);
-    //     };
-    // }
 
     private String frontendRole(Role role) {
         return switch (role) {

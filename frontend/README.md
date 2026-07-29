@@ -48,7 +48,6 @@ src/
     faculty-dashboard/  Faculty-only screens
     student-dashboard/  Student-only screens
     shared/             Screens reachable by more than one role (QuestionBank, Analytics, ...)
-    legacy/             ExaminerDashboard — unreachable ('examiner' isn't a real backend role)
   components/   Reusable UI (editors, timer, webcam monitor, badges, cards, sidebar/navbar)
   services/     One file per backend resource — fetch wrappers + response mapping
   types/        Core domain model
