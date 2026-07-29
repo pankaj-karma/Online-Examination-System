@@ -1,6 +1,5 @@
 package com.testnexus.service;
 
-import com.testnexus.dto.QuestionDto;
 import com.testnexus.dto.ResultAnalysisDto;
 import com.testnexus.dto.ResultAnalysisDto.*;
 import com.testnexus.entity.Exam;
@@ -23,13 +22,12 @@ import java.util.stream.Collectors;
 public class ResultAnalysisService {
     private final ExamResultRepository examResultRepository;
     private final QuestionRepository questionRepository;
-    private final QuestionService questionService;
     private final ObjectMapper objectMapper;
 
-    public ResultAnalysisService(ExamResultRepository examResultRepository, QuestionRepository questionRepository,
-                                  QuestionService questionService, ObjectMapper objectMapper) {
-        this.examResultRepository = examResultRepository; this.questionRepository = questionRepository;
-        this.questionService = questionService; this.objectMapper = objectMapper;
+    public ResultAnalysisService(ExamResultRepository examResultRepository, QuestionRepository questionRepository, ObjectMapper objectMapper) {
+        this.examResultRepository = examResultRepository; 
+        this.questionRepository = questionRepository;
+        this.objectMapper = objectMapper;
     }
 
     public ResultAnalysisDto.Response analyze(Long resultId, User requester) {
@@ -51,13 +49,13 @@ public class ResultAnalysisService {
 
         ResultAnalysisDto.Response resp = new ResultAnalysisDto.Response();
         resp.summary = buildSummary(result, exam, mcqQuestions.size());
-        resp.overall = buildOverall(result, mcqQuestions, mcqAnswers, allAttempts);
-        resp.subjects = buildSubjects(mcqQuestions, mcqAnswers, result.getTimeUsedSeconds());
-        resp.difficulty = buildDifficulty(mcqQuestions, mcqAnswers);
+        resp.overall = buildOverall(result, exam, mcqQuestions, mcqAnswers, allAttempts);
+        resp.subjects = buildSubjects(exam, result.getStudent().getId(), mcqQuestions, mcqAnswers, result.getTimeUsedSeconds());
+        resp.difficulty = buildDifficulty(exam, result.getStudent().getId(), mcqQuestions, mcqAnswers);
         resp.time = buildTimeManagement(exam, result, mcqQuestions, mcqAnswers, questionTimes);
         resp.comparison = buildComparison(result, allAttempts);
         resp.examStatistics = buildExamStatistics(allAttempts);
-        resp.questionReview = buildQuestionReview(mcqQuestions, mcqAnswers, questionTimes);
+        resp.questionReview = buildQuestionReview(exam, result.getStudent().getId(), mcqQuestions, mcqAnswers, questionTimes);
         resp.insights = buildInsights(resp.subjects, resp.overall, resp.time, result);
         return resp;
     }
@@ -76,13 +74,14 @@ public class ResultAnalysisService {
         return s;
     }
 
-    private Overall buildOverall(ExamResult r, List<Question> mcqQuestions, Map<Long, Integer> answers, List<ExamResult> allAttempts) {
+    private Overall buildOverall(ExamResult r, Exam exam, List<Question> mcqQuestions, Map<Long, Integer> answers, List<ExamResult> allAttempts) {
         Overall o = new Overall();
         int correct = 0, wrong = 0;
         for (Question q : mcqQuestions) {
             Integer given = answers.get(q.getId());
             if (given == null) continue;
-            if (given.equals(q.getCorrectIndex())) correct++; else wrong++;
+            int correctIndex = getCorrectIndexForStudent(exam, r.getStudent().getId(), q);
+            if (given.equals(correctIndex)) correct++; else wrong++;
         }
         o.correct = correct; o.wrong = wrong; o.skipped = mcqQuestions.size() - correct - wrong;
         o.accuracyPct = mcqQuestions.isEmpty() ? 0 : round1(correct * 100.0 / mcqQuestions.size());
@@ -107,7 +106,7 @@ public class ResultAnalysisService {
         return o;
     }
 
-    private List<SubjectBreakdown> buildSubjects(List<Question> mcqQuestions, Map<Long, Integer> answers, int totalTimeUsed) {
+    private List<SubjectBreakdown> buildSubjects(Exam exam, Long studentId, List<Question> mcqQuestions, Map<Long, Integer> answers, int totalTimeUsed) {
         Map<String, List<Question>> bySubject = mcqQuestions.stream()
                 .collect(Collectors.groupingBy(q -> q.getTopic() == null ? "General" : q.getTopic(), LinkedHashMap::new, Collectors.toList()));
         List<SubjectBreakdown> result = new ArrayList<>();
@@ -120,7 +119,7 @@ public class ResultAnalysisService {
                 totalMarks += q.getMarks();
                 Integer given = answers.get(q.getId());
                 if (given == null) continue;
-                if (given.equals(q.getCorrectIndex())) { correct++; marks += q.getMarks(); } else wrong++;
+                if (given.equals(getCorrectIndexForStudent(exam, studentId, q))) { correct++; marks += q.getMarks(); } else wrong++;
             }
             s.correct = correct; s.wrong = wrong; s.skipped = qs.size() - correct - wrong;
             s.accuracyPct = qs.isEmpty() ? 0 : round1(correct * 100.0 / qs.size());
@@ -132,7 +131,7 @@ public class ResultAnalysisService {
         return result;
     }
 
-    private List<DifficultyBreakdown> buildDifficulty(List<Question> mcqQuestions, Map<Long, Integer> answers) {
+    private List<DifficultyBreakdown> buildDifficulty(Exam exam, Long studentId, List<Question> mcqQuestions, Map<Long, Integer> answers) {
         Map<Question.Difficulty, List<Question>> byDiff = mcqQuestions.stream()
                 .filter(q -> q.getDifficulty() != null)
                 .collect(Collectors.groupingBy(Question::getDifficulty, () -> new EnumMap<>(Question.Difficulty.class), Collectors.toList()));
@@ -146,7 +145,7 @@ public class ResultAnalysisService {
             for (Question q : qs) {
                 Integer given = answers.get(q.getId());
                 if (given == null) continue;
-                if (given.equals(q.getCorrectIndex())) correct++; else wrong++;
+                if (given.equals(getCorrectIndexForStudent(exam, studentId, q))) correct++; else wrong++;
             }
             d.correct = correct; d.wrong = wrong; d.skipped = qs.size() - correct - wrong;
             d.accuracyPct = round1(correct * 100.0 / qs.size());
@@ -171,7 +170,7 @@ public class ResultAnalysisService {
                 QuestionTime qt = new QuestionTime();
                 qt.questionId = q.getId(); qt.index = i + 1; qt.seconds = secs;
                 Integer given = answers.get(q.getId());
-                qt.status = given == null ? "skipped" : given.equals(q.getCorrectIndex()) ? "correct" : "wrong";
+                qt.status = given == null ? "skipped" : given.equals(getCorrectIndexForStudent(exam, r.getStudent().getId(), q)) ? "correct" : "wrong";
                 t.perQuestion.add(qt);
             }
         }
@@ -202,16 +201,16 @@ public class ResultAnalysisService {
         return s;
     }
 
-    private List<QuestionReview> buildQuestionReview(List<Question> mcqQuestions, Map<Long, Integer> answers, Map<Long, Integer> questionTimes) {
+    private List<QuestionReview> buildQuestionReview(Exam exam, Long studentId, List<Question> mcqQuestions, Map<Long, Integer> answers, Map<Long, Integer> questionTimes) {
         List<QuestionReview> reviews = new ArrayList<>();
         for (int i = 0; i < mcqQuestions.size(); i++) {
             Question q = mcqQuestions.get(i);
-            QuestionDto.Response qr = questionService.toResponse(q); // full view — answers ARE shown, this is a post-submission review
             QuestionReview rv = new QuestionReview();
-            rv.questionId = q.getId(); rv.index = i + 1; rv.questionText = q.getQuestionText();
-            rv.options = new ArrayList<>();
-            if (qr.getOptions() != null && qr.getOptions().isArray()) qr.getOptions().forEach(n -> rv.options.add(n.asText()));
-            rv.correctIndex = q.getCorrectIndex();
+            rv.questionId = q.getId();
+            rv.index = i + 1;
+            rv.questionText = q.getQuestionText();
+            rv.options = getOptionsForStudent( exam, studentId, q);
+            rv.correctIndex = getCorrectIndexForStudent(exam, studentId, q);
             rv.selectedIndex = answers.get(q.getId());
             rv.status = rv.selectedIndex == null ? "skipped" : rv.selectedIndex.equals(rv.correctIndex) ? "correct" : "wrong";
             rv.subject = q.getTopic(); rv.difficulty = q.getDifficulty() != null ? q.getDifficulty().name() : null; rv.marks = q.getMarks();
@@ -256,6 +255,49 @@ public class ResultAnalysisService {
             raw.forEach((k, v) -> out.put(Long.valueOf(k), v));
             return out;
         } catch (Exception e) { return Map.of(); }
+    }
+
+    private int getCorrectIndexForStudent(Exam exam, Long studentId, Question q) {
+        if (!exam.isRandomizeOpts()) {
+            return q.getCorrectIndex();
+        }
+        int optionCount = countOptions(q);
+        return ShuffleUtil.toDisplayIndex(
+                studentId,
+                q.getId(),
+                optionCount,
+                q.getCorrectIndex());
+    }
+
+    private int countOptions(Question q) {
+        if (q.getOptions() == null || q.getOptions().isBlank()) {
+            return 0;
+        }
+        try {
+            return objectMapper.readTree(q.getOptions()).size();
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private List<String> getOptionsForStudent(Exam exam, Long studentId, Question q) {
+        List<String> options = new ArrayList<>();
+        try {
+            if (q.getOptions() == null || q.getOptions().isBlank()) {
+                return options;
+            }
+            List<String> original = objectMapper.readValue( q.getOptions(), new TypeReference<List<String>>() { });
+            if (!exam.isRandomizeOpts()) {
+                return original;
+            }
+            List<Integer> permutation = ShuffleUtil.optionPermutation( studentId, q.getId(), original.size());
+            for (Integer index : permutation) {
+                options.add(original.get(index));
+            }
+            return options;
+        } catch (Exception e) {
+            return options;
+        }
     }
 
     private double round1(double v) { return Math.round(v * 10.0) / 10.0; }

@@ -28,6 +28,14 @@ public final class ShuffleUtil {
         return optionPermutation(studentId, questionId, size).get(displayedIndex);
     }
 
+    public static int toDisplayIndex(long studentId, long questionId, int size, int originalIndex) {
+        if (size <= 0 || originalIndex < 0 || originalIndex >= size) {
+            return originalIndex;
+        }
+        List<Integer> permutation = optionPermutation(studentId, questionId, size);
+        return permutation.indexOf(originalIndex);
+    }
+
     /**
      * Resolves the actual subset of ids a given student was shown when a randomize-count cap
      * is configured (e.g. "10 of a 20-question MCQ pool"), using the same stable per-student

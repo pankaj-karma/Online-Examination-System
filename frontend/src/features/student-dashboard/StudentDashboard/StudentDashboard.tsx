@@ -34,11 +34,11 @@ export default function StudentDashboard() {
             const scoreColor = hidden ? 'text-muted' : r.pass ? 'text-accent' : 'text-danger';
             return (
               <div key={i} className="flex items-center gap-3 py-2 border-b border-line">
-                <div className={`font-display w-9.5 h-9.5 rounded-lg bg-surface-2 border border-line flex items-center justify-center font-extrabold shrink-0 ${hidden ? 'text-base' : 'text-[13px]'} ${scoreColor}`}>
+                <div className={`font-display w-12 h-12 rounded-lg bg-surface-2 border border-line flex items-center justify-center font-extrabold shrink-0 ${hidden ? 'text-base' : 'text-[13px]'} ${scoreColor}`}>
                   {hidden ? '🔒' : `${r.pct}%`}
                 </div>
                 <div className="flex-1">
-                  <div className="font-semibold text-[13px]">{r.examTitle}</div>
+                  <div className="font-semibold text-[13px] text-foreground">{r.examTitle}</div>
                   <div className="text-[11px] text-muted">{r.date}{!hidden && ` · Grade ${r.grade}`}</div>
                 </div>
                 {hidden

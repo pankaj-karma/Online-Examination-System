@@ -104,7 +104,7 @@ function ExamAnalysisBody({ resultSummary, analysis }: { resultSummary: ExamResu
       </div>
 
       {/* ── 2. Overall Performance ──────────────────────── */}
-      <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card">
+      <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card text-foreground">
         <SH title="🏆 Overall Performance" />
         <div className="flex gap-5 flex-wrap items-center">
           <div className="relative shrink-0">
@@ -132,7 +132,7 @@ function ExamAnalysisBody({ resultSummary, analysis }: { resultSummary: ExamResu
 
       {/* ── 3. Subject-wise ─────────────────────────────── */}
       {subjects.length > 0 && (
-        <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card">
+        <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card text-foreground">
           <SH title="📚 Subject-wise Analysis" />
           <div className="flex gap-1.75 flex-wrap mb-3.25">
             {subjects.map((s, i) => (
@@ -164,7 +164,7 @@ function ExamAnalysisBody({ resultSummary, analysis }: { resultSummary: ExamResu
 
       {/* ── 4. Difficulty ───────────────────────────────── */}
       {difficulty.length > 0 && (
-        <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card">
+        <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card text-foreground">
           <SH title="⚡ Difficulty Analysis" />
           <div className="flex flex-col gap-2.5">
             {difficulty.map(d => {
@@ -194,7 +194,7 @@ function ExamAnalysisBody({ resultSummary, analysis }: { resultSummary: ExamResu
       )}
 
       {/* ── 5. Time Management ──────────────────────────── */}
-      <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card">
+      <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card text-foreground">
         <SH title="⏱ Time Management" />
         <div className="grid gap-2.25 mb-3.5" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(120px,1fr))" }}>
           <Tile icon="⏰" label="Allowed" value={fmtTime(time.allowedSeconds)} color="var(--ac)" />
@@ -228,7 +228,7 @@ function ExamAnalysisBody({ resultSummary, analysis }: { resultSummary: ExamResu
       </div>
 
       {/* ── 6. Accuracy Pie ─────────────────────────────── */}
-      <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card">
+      <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card text-foreground">
         <SH title="🎯 Accuracy Analysis" />
         <div className="flex gap-5 flex-wrap items-center">
           <div className="shrink-0">
@@ -282,7 +282,7 @@ function ExamAnalysisBody({ resultSummary, analysis }: { resultSummary: ExamResu
       </div>
 
       {/* ── 7. Insights ─────────────────────────────────── */}
-      <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card">
+      <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card text-foreground">
         <SH title="💡 Performance Insights" sub="Based on your real responses" />
         <div className="grid gap-2.75" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(210px,1fr))" }}>
           {([
@@ -305,7 +305,7 @@ function ExamAnalysisBody({ resultSummary, analysis }: { resultSummary: ExamResu
 
       {/* ── 8. Comparison ───────────────────────────────── */}
       {comparison.classAverage != null && (
-        <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card">
+        <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card text-foreground">
           <SH title="📊 Performance Comparison" sub="Your score vs class average vs top performer, across everyone who attempted this exam" />
           <div className="flex flex-col gap-2 mb-3.5">
             {([
@@ -331,7 +331,7 @@ function ExamAnalysisBody({ resultSummary, analysis }: { resultSummary: ExamResu
       )}
 
       {/* ── 9. Ranking ───────────────────────────────────── */}
-      <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card">
+      <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card text-foreground">
         <SH title="🏅 Ranking" />
         <div className="grid gap-2.25 mb-3.5" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(120px,1fr))" }}>
           <Tile icon="🌍" label="Overall Rank" value={`#${overall.rank}`} sub={`of ${overall.totalStudents}`} color="var(--ac)" />
@@ -343,7 +343,7 @@ function ExamAnalysisBody({ resultSummary, analysis }: { resultSummary: ExamResu
 
       {/* ── 10. Question Review ──────────────────────────── */}
       {questionReview.length > 0 && (
-        <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card">
+        <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card text-foreground">
           <SH title="📝 Question Review" sub="Your answer vs the correct answer for every question" />
           <div className="flex gap-2 flex-wrap mb-3.25">
             <select className="px-2.5 py-1.25 rounded-[7px] border border-line bg-surface-2 text-foreground text-xs"
@@ -408,7 +408,7 @@ function ExamAnalysisBody({ resultSummary, analysis }: { resultSummary: ExamResu
       )}
 
       {/* ── 11. Exam Statistics ──────────────────────────── */}
-      <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card">
+      <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card text-foreground">
         <SH title="📋 Exam Statistics" sub="Real statistics across everyone who attempted this exam" />
         <div className="grid gap-2.25" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(130px,1fr))" }}>
           <Tile icon="🏆" label="Highest Score" value={`${examStatistics.highestPct}%`} color="#10d9a0" />
@@ -508,7 +508,7 @@ export default function ExamAnalysis() {
     <div>
       <div className="flex items-center justify-between gap-3 mb-3.5">
         <div>
-          <div className="font-display text-base font-extrabold">📊 My Analysis</div>
+          <div className="font-display text-base font-extrabold text-foreground">📊 My Analysis</div>
           <div className="text-xs text-muted mt-0.5">{visible.length} exam{visible.length !== 1 ? 's' : ''} · Click any exam to expand its full analysis</div>
         </div>
         <input

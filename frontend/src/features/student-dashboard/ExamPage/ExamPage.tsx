@@ -38,8 +38,6 @@ function ExamInstructions({ state, dispatch }: PhaseProps) {
   return (
     <div className="min-h-screen bg-[linear-gradient(160deg,#eaf3fb,#dceaf6)] dark:bg-[linear-gradient(160deg,#0d121c,#121a28)] flex items-center justify-center p-6">
       <div className="bg-surface border border-line rounded-[22px] p-9.5 max-w-135 w-full text-center shadow-card-xl relative">
-        <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed no-print absolute top-4 left-4"
-          onClick={() => dispatch({ type: 'SET', payload: { screen: 'app', page: 'exam', activeExam: null } })}>← Back</button>
         <div className="font-display text-xs font-bold tracking-[1px] uppercase text-primary mb-2">Exam instructions</div>
         <div className="font-display text-[22px] font-extrabold mb-1.25 text-secondary">{e.title}</div>
         <div className="text-[13px] text-muted mb-4.5">Sections: {secs.join(' → ')}</div>
@@ -61,7 +59,7 @@ function ExamInstructions({ state, dispatch }: PhaseProps) {
             <div className="text-[12.5px] text-muted whitespace-pre-wrap">{e.instructions}</div>
           </div>
         )}
-        <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 w-full justify-center p-3 text-[14.5px] disabled:opacity-45 disabled:cursor-not-allowed"
+        <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 w-full justify-center p-3 text-[14.5px] cursor-pointer px-3 py-1.5 rounded-lg disabled:opacity-45 disabled:cursor-not-allowed"
           onClick={() => {
             const fullTime = (e.duration || 75) * 60;
             let timeLeft = fullTime;
@@ -80,6 +78,8 @@ function ExamInstructions({ state, dispatch }: PhaseProps) {
           }}>
           {e.webcamEnabled !== false ? 'Continue to camera check' : 'Continue to exam'}
         </button>
+        <button className="inline-flex mt-4 items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary w-full justify-center mb-4.5 p-3 text-[14.5px] cursor-pointer px-3 py-1.5 rounded-lg disabled:opacity-45 disabled:cursor-not-allowed"
+          onClick={() => dispatch({ type: 'SET', payload: { screen: 'app', page: 'exam', activeExam: null } })}>← Back</button>
       </div>
     </div>
   );
@@ -111,15 +111,13 @@ function WebcamCheck({ state, dispatch }: PhaseProps) {
 
   return (
     <div className="min-h-screen bg-[linear-gradient(160deg,#eaf3fb,#dceaf6)] dark:bg-[linear-gradient(160deg,#0d121c,#121a28)] flex items-center justify-center p-6">
-      <div className="bg-surface border border-line rounded-[22px] p-9.5 max-w-135 w-full text-center shadow-card-xl relative">
-        <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed no-print absolute top-4 left-4"
-          onClick={() => dispatch({ type: 'SET', payload: { examPhase: 'instructions' } })}>← Back</button>
+      <div className="bg-surface border border-line rounded-[22px] p-6 max-w-135 w-full text-center shadow-card-xl relative">
         <div className="font-display text-[22px] font-extrabold mb-1.25 text-secondary">Camera check</div>
         <div className="text-[13px] text-muted mb-4.5">
           This exam is proctored. Allow camera access and make sure your face is clearly visible before you begin.
         </div>
 
-        <div className="bg-[#0f2438] rounded-2xl border border-line-strong overflow-hidden relative max-w-95 mx-auto">
+        <div className="bg-[#0f2438] rounded-2xl border border-line-strong overflow-hidden relative max-w-96 mx-auto">
           <div className="absolute top-1.75 left-1.75 bg-[rgba(15,36,56,.82)] rounded-md px-2 py-0.75 text-[10px] font-bold flex items-center gap-1.25 z-10 text-white"><div className="w-1.5 h-1.5 rounded-full bg-[#5ce0a0] animate-blink" />LIVE</div>
           {camOk === null && <div className="p-6.5 text-[12.5px] text-[#cdd9e6] text-center">Requesting camera…</div>}
           {camOk === false && <div className="p-6.5 text-[12.5px] text-[#ff9aa9] text-center">Camera access was blocked. Enable it in your browser, then retry.</div>}
@@ -133,28 +131,32 @@ function WebcamCheck({ state, dispatch }: PhaseProps) {
           <canvas ref={canvasRef} className="absolute top-0 left-0 w-full h-full pointer-events-none z-5 -scale-x-100" />
         </div>
 
-        <div className="text-left flex flex-col gap-2.5 my-5 mx-auto max-w-95">
+        <div className="text-left flex flex-col gap-2.5 my-2.5 mx-auto max-w-95">
           {checks.map(c => (
-            <div key={c.key} className={`flex items-center gap-2.75 px-3.5 py-2.75 rounded-xl bg-surface-2 border border-line text-[13px] font-semibold text-muted transition-all ${c.state === 'pass' ? 'bg-[rgba(26,166,194,.08)] border-[rgba(26,166,194,.28)] text-accent' : c.state === 'fail' ? 'bg-[rgba(224,69,94,.07)] border-[rgba(224,69,94,.24)] text-danger' : ''}`}>
-              <span className="w-6 h-6 rounded-full flex items-center justify-center text-[13px] shrink-0 bg-surface-3 text-faint">{c.state === 'pass' ? '✓' : c.state === 'fail' ? '✕' : ''}</span>
-              <span>{c.label}</span>
+            <div key={c.key} className={`flex items-center gap-2.75 px-2.5 py-1.25 rounded-xl bg-surface-2 border border-line text-[13px] font-semibold text-muted transition-all ${c.state === 'pass' ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' : c.state === 'fail' ? 'bg-red-500/10 border-red-500/30 text-red-400' : ''}`}>
+              <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[13px] shrink-0 ${c.state === 'pass' ? 'bg-emerald-500 text-white' : c.state === 'fail' ? 'bg-red-500 text-white' : 'bg-surface-3 text-faint'}`}>
+                {c.state === 'pass' ? '✓' : c.state === 'fail' ? '✕' : ''}
+              </span>
+              <span className={` ${c.state === 'pass' ? 'text-emerald-500' : c.state === 'fail' ? 'text-white' : ' text-faint'}`}>{c.label}</span>
             </div>
           ))}
         </div>
+        <div className="text-[11.5px] text-muted my-3 leading-[1.6]">
+          Your camera stays on for the duration of the exam and is monitored for proctoring.
+        </div>
 
         {camOk === false ? (
-          <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 w-full justify-center p-3 disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => window.location.reload()}>
+          <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 w-full justify-center p-3 cursor-pointer px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => window.location.reload()}>
             Retry camera access
           </button>
         ) : (
-          <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 w-full justify-center p-3 text-[14.5px] disabled:opacity-45 disabled:cursor-not-allowed" disabled={!allPass}
+            <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 w-full justify-center p-3 text-[14.5px] cursor-pointer px-3 py-1.5 rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={!allPass}
             onClick={() => dispatch({ type: 'SET', payload: { examPhase: first } })}>
             {allPass ? 'Begin exam' : 'Complete the checks to continue'}
           </button>
         )}
-        <div className="text-[11.5px] text-muted mt-3 leading-[1.6]">
-          Your camera stays on for the duration of the exam and is monitored for proctoring.
-        </div>
+        <button className="inline-flex mt-4 items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary w-full justify-center mb-4.5 p-3 text-[14.5px] cursor-pointer px-3 py-1.5 rounded-lg disabled:opacity-45 disabled:cursor-not-allowed"
+          onClick={() => dispatch({ type: 'SET', payload: { examPhase: 'instructions' } })}>← Back</button>
       </div>
     </div>
   );
@@ -444,7 +446,7 @@ function MCQSection({ state, dispatch }: PhaseProps) {
           {q.opts.map((o, i) => (
             <div key={i} className={`flex items-center gap-3 p-3 px-3.75 bg-surface-2 border-[1.5px] border-line-strong rounded-[11px] cursor-pointer transition-all mb-2.5 hover:border-primary hover:bg-surface${mcqAnswers[q.id] === i ? ' border-primary bg-[rgba(43,127,184,.08)]' : ''}`} onClick={() => dispatch({ type: 'ANSWER_MCQ', qid: q.id, idx: i })}>
               <div className={`w-6.5 h-6.5 rounded-[7px] bg-surface-3 flex items-center justify-center text-[11px] font-extrabold shrink-0 font-display text-muted${mcqAnswers[q.id] === i ? ' bg-primary text-white' : ''}`}>{String.fromCharCode(65 + i)}</div>
-              <span>{o}</span>
+              <span className='text-foreground'>{o}</span>
               {mcqAnswers[q.id] === i && <i className="ti ti-check ml-auto text-primary" aria-hidden="true" />}
             </div>
           ))}
@@ -498,16 +500,18 @@ function CodingSection({ state, dispatch }: PhaseProps) {
   return (
     <div className="flex-1 p-5.5 overflow-y-auto pt-3.5">
       <div className="flex items-center gap-1.75 max-w-325 mx-auto mb-3">
-        {probs.map((p, i) => <button key={p.id} className={`btn btn-sm ${cIdx === i ? 'btn-p' : 'btn-s'}`} onClick={() => dispatch({ type: 'SET', payload: { cIdx: i } })}>{codeState[p.id]?.submitted ? '✅' : '⬜'} {p.title}</button>)}
+        {probs.map((p, i) => <button key={p.id} className={`text-foreground btn btn-sm ${cIdx === i ? 'btn-p' : 'btn-s'}`} onClick={() => dispatch({ type: 'SET', payload: { cIdx: i } })}>{codeState[p.id]?.submitted ? '✅' : '⬜'} {p.title}</button>)}
         <span className="ml-auto text-xs text-muted">{probs.filter(p => codeState[p.id]?.submitted).length}/{probs.length} submitted</span>
       </div>
       <div className="grid grid-cols-2 gap-4 max-w-325 mx-auto">
         <div className="bg-surface border border-line rounded-2xl p-5 overflow-y-auto max-h-[calc(100vh-160px)] shadow-card">
-          <div className="flex items-center gap-1.75 mb-2"><div className="font-display text-sm font-bold">{prob.title}</div><DiffBadge d={prob.diff} /><span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[rgba(43,127,184,.13)] text-accent ml-auto">{prob.marks}m</span></div>
+          <div className="flex items-center gap-1.75 mb-2"><div className="font-display text-sm font-bold text-foreground">{prob.title}</div><DiffBadge d={prob.diff} /><span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[rgba(43,127,184,.13)] text-accent ml-auto">{prob.marks}m</span></div>
           <div className="flex gap-1.25 flex-wrap mb-2.5">{(prob.tags || []).map(t => <Badge key={t} cls="b-blue">{t}</Badge>)}</div>
           <div className="text-[12px] font-bold text-primary mb-1.5 mt-3 uppercase tracking-[.4px]">Problem</div><div className="text-[12.5px] text-muted leading-[1.7]">{prob.desc}</div>
           <div className="text-[12px] font-bold text-primary mb-1.5 mt-3 uppercase tracking-[.4px]">Examples</div>
-          {(prob.examples || []).map((ex, i) => <div key={i} className="grid grid-cols-2 gap-1.75 my-1.75"><div className="bg-surface-2 border border-line rounded-[10px] p-2.5"><span className="text-[9.5px] text-faint uppercase font-bold block mb-0.75">Input</span><code className="font-mono text-[11px]">{ex.inp}</code></div><div className="bg-surface-2 border border-line rounded-[10px] p-2.5"><span className="text-[9.5px] text-faint uppercase font-bold block mb-0.75">Output</span><code className="font-mono text-[11px]">{ex.out}</code></div></div>)}
+          {(prob.examples || []).map((ex, i) => <div key={i} className="grid grid-cols-2 gap-1.75 my-1.75">
+          <div className="bg-surface-2 border border-line rounded-[10px] p-2.5 text-foreground"><span className="text-[9.5px] text-faint uppercase font-bold block mb-0.75">Input</span><code className="font-mono text-[11px]">{ex.inp}</code></div>
+          <div className="bg-surface-2 border border-line rounded-[10px] p-2.5 text-foreground"><span className="text-[9.5px] text-faint uppercase font-bold block mb-0.75">Output</span><code className="font-mono text-[11px]">{ex.out}</code></div></div>)}
           <div className="text-[12px] font-bold text-primary mb-1.5 mt-3 uppercase tracking-[.4px]">Constraints</div>{(prob.constraints || []).map(c => <div key={c} className="bg-[#0f2438] border border-[rgba(255,255,255,.07)] rounded-[9px] px-3.25 py-2 font-mono text-[11px] text-[#dbe7f2] leading-[1.6] my-1.25 whitespace-pre-wrap">{c}</div>)}
           <div className="text-[12px] font-bold text-primary mb-1.5 mt-3 uppercase tracking-[.4px]">Test Cases</div>
           {(prob.tests || []).map((t, i) => <div key={i} className={`flex items-center gap-1.5 px-2.5 py-1.75 rounded-lg text-[11px] font-mono mb-1.25 ${!trs[i] ? 'bg-surface-2 text-muted border border-line' : trs[i] === 'pass' ? 'bg-[rgba(26,166,194,.1)] border border-[rgba(26,166,194,.24)] text-accent' : 'bg-[rgba(224,69,94,.1)] border border-[rgba(224,69,94,.24)] text-danger'}`}><span>{!trs[i] ? '◦' : trs[i] === 'pass' ? '✓' : '✗'}</span><span>Test {i + 1}: {t.inp} → {t.exp}</span></div>)}
@@ -518,7 +522,7 @@ function CodingSection({ state, dispatch }: PhaseProps) {
             <div className="flex gap-1.25">
               <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET_CODE', probId: prob.id, lang, val: CODE_STARTERS[lang] })}>↺</button>
               <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-[rgba(224,144,42,.08)] text-warning border border-[rgba(224,144,42,.24)] hover:bg-[rgba(224,144,42,.16)] px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={runningId === prob.id} onClick={runTests}>{runningId === prob.id ? '⟳ Running…' : '▶ Run Tests'}</button>
-              <button className={`btn btn-sm ${cs.submitted ? 'btn-g' : 'btn-p'}`} disabled={!!cs.submitted} onClick={() => dispatch({ type: 'SUBMIT_CODE', probId: prob.id })}>{cs.submitted ? '✅ Submitted' : '⬆ Submit'}</button>
+              <button className={`btn btn-sm text-foreground ${cs.submitted ? 'btn-g' : 'btn-p'}`} disabled={!!cs.submitted} onClick={() => dispatch({ type: 'SUBMIT_CODE', probId: prob.id })}>{cs.submitted ? '✅ Submitted' : '⬆ Submit'}</button>
             </div>
           </div>
           <textarea className="flex-1 bg-[#0f2438] font-mono text-[12.5px] leading-[1.75] text-[#dbe7f2] border-none outline-none p-3.75 px-4.25 resize-none min-h-65 tab-2" value={code} onChange={ev => dispatch({ type: 'SET_CODE', probId: prob.id, lang, val: ev.target.value })} spellCheck={false} />
@@ -673,7 +677,7 @@ function ExamResult({ state, dispatch }: PhaseProps) {
         : <>
           <div className="text-center mb-4">
             <div className="text-[38px] mb-1.75">{pct >= 80 ? '🏆' : pct >= 60 ? '🎯' : '📚'}</div>
-            <div className="font-display text-xl font-extrabold mb-0.5">{pct >= 80 ? 'Excellent!' : pct >= 60 ? 'Good Job!' : 'Keep Practicing!'}</div>
+            <div className="font-display text-xl text-foreground font-extrabold mb-0.5">{pct >= 80 ? 'Excellent!' : pct >= 60 ? 'Good Job!' : 'Keep Practicing!'}</div>
             <div className="text-[12.5px] text-muted">{exam.title} · Grade: <strong>{grade}</strong></div>
             <div className="flex justify-center my-3"><ScoreRing pct={pct} /></div>
           </div>
@@ -687,10 +691,10 @@ function ExamResult({ state, dispatch }: PhaseProps) {
           </div>
           {questionReview.length > 0 && <>
             <div className="h-px bg-line my-3.5" />
-            <div className="font-display text-[13px] font-bold mb-2.5">MCQ Review</div>
+            <div className="font-display text-[13px] font-bold text-foreground mb-2.5">MCQ Review</div>
             {questionReview.map(q => (
               <div key={q.questionId} style={{ padding: '10px 12px', borderRadius: 8, marginBottom: 6, border: `1px solid ${q.status === 'correct' ? 'rgba(16,217,160,.18)' : 'rgba(249,69,96,.18)'}`, background: q.status === 'correct' ? 'rgba(16,217,160,.06)' : 'rgba(249,69,96,.06)' }}>
-                <div className="flex items-center gap-1.75 mb-0.75 text-[13px] font-semibold">
+                <div className="flex items-center gap-1.75 mb-0.75 text-[13px] font-semibold text-foreground">
                   <span>{q.status === 'correct' ? '✅' : q.status === 'skipped' ? '⬜' : '❌'}</span><span>{q.questionText}</span>
                 </div>
                 <div className="flex gap-3 text-xs">
@@ -721,7 +725,7 @@ function ExamFeedback({ state, dispatch }: PhaseProps) {
   const { activeExam: e, fbRatings, fbChecks, fbComment, fbDone } = state;
   const exam = e!;
   const SL = ['', 'Poor', 'Fair', 'Good', 'Very Good', 'Excellent'];
-  if (fbDone) return <div className="min-h-screen bg-[linear-gradient(160deg,#eaf3fb,#dceaf6)] dark:bg-[linear-gradient(160deg,#0d121c,#121a28)] flex items-center justify-center p-6"><div className="bg-surface border border-line rounded-[22px] p-8.5 max-w-130 w-full shadow-card-xl text-center"><div className="text-[52px] mb-3">🙏</div><div className="font-display text-xl font-extrabold mb-1.5">Thank You!</div><div className="text-[13px] text-muted mb-4.5">Feedback submitted for <strong>{exam.title}</strong>.</div><button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3.5 py-2.5 text-[13px] rounded-[10px] disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET', payload: { screen: 'app', page: 'dashboard', activeExam: null } })}>← Dashboard</button></div></div>;
+  if (fbDone) return <div className="min-h-screen bg-[linear-gradient(160deg,#eaf3fb,#dceaf6)] dark:bg-[linear-gradient(160deg,#0d121c,#121a28)] flex items-center justify-center p-6"><div className="bg-surface border border-line rounded-[22px] p-8.5 max-w-130 w-full shadow-card-xl text-center"><div className="text-[52px] mb-3">🙏</div><div className="font-display text-xl font-extrabold mb-1.5 text-amber-400">Thank You!</div><div className="text-[13px] text-muted mb-4.5">Feedback submitted for <strong>{exam.title}</strong>.</div><button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3.5 py-2.5 text-[13px] rounded-[10px] disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET', payload: { screen: 'app', page: 'dashboard', activeExam: null } })}>← Dashboard</button></div></div>;
   const secs: Array<{ key: string; label: string; q: string; type: 'stars' | 'check'; opts?: string[] }> = [
     { key: 'overall', label: 'Overall Experience', q: 'How was the overall exam?', type: 'stars' },
     ...((exam.mcqQ || []).length > 0 ? [{ key: 'mcq', label: 'MCQ Section', q: 'Rate the MCQ questions', type: 'stars' as const }] : []),
@@ -734,16 +738,16 @@ function ExamFeedback({ state, dispatch }: PhaseProps) {
   ];
   return <div className="min-h-screen bg-[linear-gradient(160deg,#eaf3fb,#dceaf6)] dark:bg-[linear-gradient(160deg,#0d121c,#121a28)] flex items-center justify-center p-6"><div className="bg-surface border border-line rounded-[22px] p-8.5 max-w-130 w-full shadow-card-xl">
     <div className="text-[28px] mb-2.25">📋</div>
-    <div className="font-display text-xl font-extrabold mb-1">Post-Exam Feedback</div>
+    <div className="font-display text-xl font-extrabold text-foreground mb-1">Post-Exam Feedback</div>
     <div className="text-[13px] text-muted mb-5.5">Rate your experience with <strong>{exam.title}</strong>.</div>
     {secs.map(sec => <div key={sec.key} className="mb-4.5 pb-4.5 border-b border-line">
-      <label className="text-[13px] font-semibold block mb-1.25">{sec.label}</label>
+      <label className="text-[13px] font-semibold text-accent block mb-1.25">{sec.label}</label>
       <div className="text-xs text-muted mb-1.75">{sec.q}</div>
       {sec.type === 'stars' && <><div className="flex gap-1 mt-1.25">{[1, 2, 3, 4, 5].map(s => <span key={s} className={`text-[22px] cursor-pointer filter-[grayscale(1)_opacity(.3)] transition-all ${(fbRatings[sec.key] || 0) >= s ? ' fill-none' : ''}`} onClick={() => dispatch({ type: 'SET', payload: { fbRatings: { ...fbRatings, [sec.key]: s } } })}>⭐</span>)}</div>{fbRatings[sec.key] && <div className="text-xs text-muted">{SL[fbRatings[sec.key]]}</div>}</>}
       {sec.type === 'check' && <div className="grid grid-cols-2 gap-1.75 mt-1.75">{(sec.opts || []).map(opt => <div key={opt} className={`flex items-center gap-1.5 px-2.5 py-2 bg-surface-2 border border-line-strong rounded-[10px] cursor-pointer text-[12px] transition-all text-muted${(fbChecks[sec.key] || []).includes(opt) ? ' border-primary bg-[rgba(43,127,184,.08)] text-primary' : ''}`} onClick={() => dispatch({ type: 'TOGGLE_FB_CHECK', key: sec.key, opt })}><span>{(fbChecks[sec.key] || []).includes(opt) ? '✓' : '○'}</span><span className="flex-1">{opt}</span></div>)}</div>}
     </div>)}
-    <div className="mb-4.5 pb-4.5 border-b border-line"><label className="text-[13px] font-semibold block mb-1.25">Additional Comments</label><div className="mb-3.5 mt-1.5"><textarea rows={4} placeholder="Specific feedback…" className="w-full bg-surface-2 border border-line-strong rounded-[10px] px-3.5 py-2.5 text-foreground font-sans text-[13px] outline-none transition-all duration-200 placeholder:text-faint focus:border-primary focus:bg-surface focus:ring-[3px] focus:ring-[rgba(43,127,184,.12)]" value={fbComment || ''} onChange={ev => dispatch({ type: 'SET', payload: { fbComment: ev.target.value } })} /></div></div>
-    <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 w-full justify-center p-2.75 disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET', payload: { fbDone: true } })}>Submit Feedback 📤</button>
+    <div className="mb-4.5 pb-4.5 border-b border-line text-foreground"><label className="text-[13px] font-semibold block mb-1.25">Additional Comments</label><div className="mb-3.5 mt-1.5"><textarea rows={4} placeholder="Specific feedback…" className="w-full bg-surface-2 border border-line-strong rounded-[10px] px-3.5 py-2.5 text-foreground font-sans text-[13px] outline-none transition-all duration-200 placeholder:text-faint focus:border-primary focus:bg-surface focus:ring-[3px] focus:ring-[rgba(43,127,184,.12)]" value={fbComment || ''} onChange={ev => dispatch({ type: 'SET', payload: { fbComment: ev.target.value } })} /></div></div>
+    <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 w-full justify-center p-2.75 cursor-pointer px-3 py-1.5 rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET', payload: { fbDone: true } })}>Submit Feedback 📤</button>
   </div></div>;
 }
 

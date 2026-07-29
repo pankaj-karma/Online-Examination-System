@@ -106,7 +106,7 @@ function ExamAnalysisPanel({ r, analysis, loading, loadErr, dispatch }: {
                 <div className="flex items-start gap-2 mb-2">
                   <span className="text-[15px] shrink-0">{pass ? '✅' : q.status === 'skipped' ? '⬜' : '❌'}</span>
                   <div className="flex-1">
-                    <div className="text-[13px] font-semibold">Q{q.index + 1}: {q.questionText}</div>
+                    <div className="text-[13px] font-semibold text-foreground">Q{q.index + 1}: {q.questionText}</div>
                     <div className="flex gap-1.25 mt-1"><Badge cls="b-blue">{q.marks}m</Badge></div>
                   </div>
                 </div>
@@ -114,7 +114,7 @@ function ExamAnalysisPanel({ r, analysis, loading, loadErr, dispatch }: {
                   {q.options.map((o, oi) => {
                     const isCorrect = oi === q.correctIndex, isYours = oi === q.selectedIndex, both = isCorrect && isYours;
                     return (
-                      <div key={oi} className={`rounded-[7px] px-2.5 py-1.75 text-xs flex items-center gap-1.5 border ${both ? 'bg-[rgba(16,217,160,0.12)] border-[rgba(16,217,160,0.3)]' : isCorrect ? 'bg-[rgba(16,217,160,0.08)] border-[rgba(16,217,160,0.25)]' : isYours ? 'bg-[rgba(249,69,96,0.08)] border-[rgba(249,69,96,0.25)]' : 'bg-surface-2 border-(--b2)'}`}>
+                      <div key={oi} className={`text-foreground rounded-[7px] px-2.5 py-1.75 text-xs flex items-center gap-1.5 border ${both ? 'bg-[rgba(16,217,160,0.12)] border-[rgba(16,217,160,0.3)]' : isCorrect ? 'bg-[rgba(16,217,160,0.08)] border-[rgba(16,217,160,0.25)]' : isYours ? 'bg-[rgba(249,69,96,0.08)] border-[rgba(249,69,96,0.25)]' : 'bg-surface-2 border-(--b2)'}`}>
                         <span className={`w-4.5 h-4.5 rounded flex items-center justify-center text-[9px] font-extrabold shrink-0 ${isCorrect ? 'bg-accent text-black' : isYours && !isCorrect ? 'bg-danger text-white' : 'bg-surface-3 text-white'}`}>{String.fromCharCode(65 + oi)}</span>
                         <span className="flex-1">{o}</span>
                         {both && <span className="text-[9px] text-accent font-bold">✓</span>}
@@ -239,7 +239,7 @@ export default function MyResults() {
       )}
 
       <div className="flex items-center justify-between mb-3 gap-2.5">
-        <div className="font-display text-[15px] font-bold">My Exam History</div>
+        <div className="font-display text-[15px] font-bold text-foreground">My Exam History</div>
         <input
           type="text"
           placeholder="Search exams…"
