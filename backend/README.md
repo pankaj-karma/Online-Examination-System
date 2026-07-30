@@ -9,7 +9,7 @@ for the full API reference and feature list; this file covers setup only.
 - Java 21 (JDK)
 - Maven 3.9+
 - MySQL 8.0 running locally (or reachable) with an `online_exam_db` schema
-- (Optional) A Judge0 CE RapidAPI key for real code execution — without one, `/api/judge/run`
+- (Optional) A Judge0 CE instance for real code execution — without one, `/api/judge/run`
   will fail with a clear error rather than fake pass/fail results.
 
 ## Configuration
@@ -24,7 +24,7 @@ spring.datasource.password=root123
 jwt.secret=<a long random string — change this before any real deployment>
 jwt.expiration=86400000
 
-judge0.api-key=<your RapidAPI key>          # optional — code execution only
+judge0.base-url=https://ce.judge0.com   # default — override only if self-hosting Judge0
 app.mail.enabled=false                       # set true + fill spring.mail.* for real credential emails
 ```
 

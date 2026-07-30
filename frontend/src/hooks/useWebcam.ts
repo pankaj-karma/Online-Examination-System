@@ -16,31 +16,42 @@ export interface UseWebcamResult {
 
 /**
  * Webcam hook — returns { videoRef, canvasRef, camOk, faceStatus, violations }.
+ * Requests camera access only when examId is provided (proctored exam context).
  * Captures a frame every check interval and sends it to the backend's face
  * detector (POST /api/proctoring/snapshot/{examId}). Pass examId as
  * null/undefined for a preview-only context with no detection calls.
  */
 export function useWebcam(examId: number | null | undefined, onViolation?: (kind: ViolationKind) => void): UseWebcamResult {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const itvRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [camOk, setCamOk] = useState<boolean | null>(null);
   const [faceStatus, setFaceStatus] = useState<UiFaceStatus>('loading');
   const [violations, setViolations] = useState<FaceViolations>({ noFace: 0, multi: 0 });
   const checkingRef = useRef(false); // in-flight guard
 
+  // Request camera only in a proctored context (examId present).
   useEffect(() => {
+    if (examId == null) {
+      setCamOk(false);
+      setFaceStatus('ok');
+      return;
+    }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       console.warn('[WebcamMonitor] mediaDevices not available. Ensure the page is served over HTTPS or localhost.');
       setCamOk(false);
       return;
     }
+    let cancelled = false;
     navigator.mediaDevices.getUserMedia({ video: { width: 280, height: 210 } })
       .then(async stream => {
+        if (cancelled) { stream.getTracks().forEach(t => t.stop()); return; }
         while (!videoRef.current) {
           await new Promise(r => setTimeout(r, 20));
+          if (cancelled) { stream.getTracks().forEach(t => t.stop()); return; }
         }
-
+        streamRef.current = stream;
         videoRef.current.srcObject = stream;
         setCamOk(true);
       })
@@ -55,15 +66,18 @@ export function useWebcam(examId: number | null | undefined, onViolation?: (kind
         setCamOk(false);
       });
     return () => {
-      const stream = videoRef.current?.srcObject as MediaStream | undefined;
-      if (stream) stream.getTracks().forEach(t => t.stop());
+      cancelled = true;
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(t => t.stop());
+        streamRef.current = null;
+      }
+      if (videoRef.current) videoRef.current.srcObject = null;
       if (itvRef.current) clearInterval(itvRef.current);
     };
-  }, []);
+  }, [examId]);
 
   useEffect(() => {
     if (!camOk) return;
-    // setFaceStatus('ok');
 
     const drawBox = (status: UiFaceStatus) => {
       if (!canvasRef.current || !videoRef.current) return;

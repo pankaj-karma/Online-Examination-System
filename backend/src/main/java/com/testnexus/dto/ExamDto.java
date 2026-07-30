@@ -116,7 +116,7 @@ public class ExamDto {
         private Map<String, CodeResult> codeResults;
         // Submitted SQL query text per question, re-executed server-side for grading.
         private Map<String, String> sqlQueries;
-        private Map<String, Boolean> webResults;
+        private Map<String, WebDevResult> webResults;
         private String submitReason; private int tabSwitchCount;
         private FaceViolations faceViolations; private String answerSnapshot;
         private List<String> reviewedQuestionIds;
@@ -127,7 +127,7 @@ public class ExamDto {
         public Map<String, Integer> getMcqAnswers() { return mcqAnswers; } public void setMcqAnswers(Map<String, Integer> m) { this.mcqAnswers = m; }
         public Map<String, CodeResult> getCodeResults() { return codeResults; } public void setCodeResults(Map<String, CodeResult> m) { this.codeResults = m; }
         public Map<String, String> getSqlQueries() { return sqlQueries; } public void setSqlQueries(Map<String, String> m) { this.sqlQueries = m; }
-        public Map<String, Boolean> getWebResults() { return webResults; } public void setWebResults(Map<String, Boolean> m) { this.webResults = m; }
+        public Map<String, WebDevResult> getWebResults() { return webResults; } public void setWebResults(Map<String, WebDevResult> m) { this.webResults = m; }
         public String getSubmitReason() { return submitReason; } public void setSubmitReason(String s) { this.submitReason = s; }
         public int getTabSwitchCount() { return tabSwitchCount; } public void setTabSwitchCount(int n) { this.tabSwitchCount = n; }
         public FaceViolations getFaceViolations() { return faceViolations; } public void setFaceViolations(FaceViolations f) { this.faceViolations = f; }
@@ -139,10 +139,22 @@ public class ExamDto {
 
     public static class CodeResult {
         private int passed; private int total; private String lang;
+        private String sourceCode; private int languageId;
         public CodeResult() {}
         public int getPassed() { return passed; } public void setPassed(int p) { this.passed = p; }
         public int getTotal() { return total; } public void setTotal(int t) { this.total = t; }
         public String getLang() { return lang; } public void setLang(String l) { this.lang = l; }
+        public String getSourceCode() { return sourceCode; } public void setSourceCode(String s) { this.sourceCode = s; }
+        public int getLanguageId() { return languageId; } public void setLanguageId(int id) { this.languageId = id; }
+    }
+
+    public static class WebDevResult {
+        private String html; private String css; private String js; private boolean submitted;
+        public WebDevResult() {}
+        public String getHtml() { return html; } public void setHtml(String h) { this.html = h; }
+        public String getCss() { return css; } public void setCss(String c) { this.css = c; }
+        public String getJs() { return js; } public void setJs(String j) { this.js = j; }
+        public boolean isSubmitted() { return submitted; } public void setSubmitted(boolean s) { this.submitted = s; }
     }
 
     public static class FaceViolations {

@@ -20,8 +20,8 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityNotFoundException;
-// import org.slf4j.Logger;
-// import org.slf4j.LoggerFactory;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,7 +31,7 @@ import java.util.*;
 
 @Service
 public class ExamService {
-    // private static final Logger log = LoggerFactory.getLogger(ExamService.class);
+    private static final Logger log = LoggerFactory.getLogger(ExamService.class);
     private final ExamRepository examRepository;
     private final QuestionRepository questionRepository;
     private final ExamResultRepository examResultRepository;
@@ -244,6 +244,18 @@ public class ExamService {
         if (req.getQuestionTimes() != null) {
             try { questionTimesJson = objectMapper.writeValueAsString(req.getQuestionTimes()); } catch (Exception ignored) {}
         }
+        String answerSnapshot = req.getAnswerSnapshot();
+        if (grading.executionDetails != null && !grading.executionDetails.isEmpty()) {
+            try {
+                Map<String, Object> snapshot = answerSnapshot != null
+                        ? objectMapper.readValue(answerSnapshot, new TypeReference<Map<String, Object>>() {})
+                        : new java.util.HashMap<>();
+                snapshot.put("executionDetails", grading.executionDetails);
+                answerSnapshot = objectMapper.writeValueAsString(snapshot);
+            } catch (Exception e) {
+                log.warn("Failed to merge execution details into answerSnapshot: {}", e.getMessage());
+            }
+        }
         ExamResult result = ExamResult.builder().exam(exam).student(student)
                 .examTitle(exam.getTitle()).mode(exam.getMode()).showResult(exam.isShowResult()).isFinalExam(exam.isFinalExam())
                 .mcqScore(grading.mcqScore).codingScore(grading.codingScore)
@@ -252,7 +264,7 @@ public class ExamService {
                 .percentage(grading.percentage).passed(grading.passed).grade(grading.grade)
                 .submitReason(req.getSubmitReason()).tabSwitchCount(req.getTabSwitchCount())
                 .faceViolations(faceViolationsJson).timeUsedSeconds(req.getTimeUsedSeconds())
-                .mcqAnswersSnapshot(mcqAnswersJson).reviewsSnapshot(reviewsJson).answerSnapshot(req.getAnswerSnapshot())
+                .mcqAnswersSnapshot(mcqAnswersJson).reviewsSnapshot(reviewsJson).answerSnapshot(answerSnapshot)
                 .questionTimesSnapshot(questionTimesJson)
                 .build();
         ExamResult saved = examResultRepository.save(result);

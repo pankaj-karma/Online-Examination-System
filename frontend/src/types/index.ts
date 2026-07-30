@@ -157,6 +157,15 @@ export interface CodeResultSummary {
   passed: number;
   total: number;
   lang: string;
+  sourceCode: string;
+  languageId: number;
+}
+
+export interface WebDevResult {
+  html: string;
+  css: string;
+  js: string;
+  submitted: boolean;
 }
 
 /** Payload sent to POST /exams/{id}/submit — see DOCUMENTATION.md §5. */
@@ -165,7 +174,7 @@ export interface SubmitPayload {
   codeResults: Record<string, CodeResultSummary>;
   /** Actual query text per SQL question — the server re-executes and grades this itself. */
   sqlQueries: Record<string, string>;
-  webResults: Record<string, boolean>;
+  webResults: Record<string, WebDevResult>;
   submitReason: 'manual' | 'time' | 'tabLimit';
   tabSwitchCount: number;
   faceViolations: FaceViolations;

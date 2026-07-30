@@ -20,9 +20,11 @@ public class SqlSandboxService {
 
     // Read-only queries only — seedDataSql (DDL/DML) is faculty-authored and trusted, so it
     // isn't checked; only the student's submitted query passes through this filter.
-    private static final Pattern BLOCKED_STATEMENT = Pattern.compile(
-            "\\b(DROP|DELETE|TRUNCATE|CREATE|ALTER|INSERT|UPDATE|GRANT|REVOKE|EXEC|EXECUTE|CALL|MERGE|REPLACE)\\b",
-            Pattern.CASE_INSENSITIVE);
+    private static final Pattern BLOCKED_STATEMENT = Pattern.compile( 
+        "\\b(DROP|DELETE|TRUNCATE|CREATE|ALTER|INSERT|UPDATE|GRANT|REVOKE|EXEC|EXECUTE|CALL|MERGE|REPLACE)\\b", Pattern.CASE_INSENSITIVE
+    );
+    
+    private static final Pattern WHITESPACE = Pattern.compile("\\s+");
 
     private final ObjectMapper objectMapper;
 
@@ -62,12 +64,17 @@ public class SqlSandboxService {
     }
 
     // Runs the query and grades it against expectedOutput — used by GradingService.
-    public boolean runAndCheck(String seedDataSql, String expectedOutputJson, String studentQuery) {
+    // Returns a SqlGrade with partial score support.
+    public SqlGrade grade(String seedDataSql, String expectedOutputJson, String studentQuery) {
         SqlResult result = run(seedDataSql, studentQuery);
-        if (result.error() != null) return false;
+        if (result.error() != null) return new SqlGrade(0, 0, false, result.error());
         List<Map<String, Object>> expected = parseExpected(expectedOutputJson);
-        return rowsMatch(result.rows(), expected);
+        if (expected.isEmpty()) return new SqlGrade(0, 0, false, "No expected output defined");
+        RowComparison comparison = compareRows(result.rows(), expected);
+        return new SqlGrade(comparison.matchedRows, expected.size(), comparison.allMatch, null);
     }
+
+    public record SqlGrade(int matchedRows, int totalRows, boolean allMatch, String error) {}
 
     private List<Map<String, Object>> parseExpected(String json) {
         if (json == null || json.isBlank()) return List.of();
@@ -79,25 +86,71 @@ public class SqlSandboxService {
         }
     }
 
-    // Order-insensitive, case/type-tolerant row comparison.
-    private boolean rowsMatch(List<Map<String, Object>> actual, List<Map<String, Object>> expected) {
-        if (actual.size() != expected.size()) return false;
-        List<String> actualSigs = actual.stream().map(this::normalizeRow).sorted().toList();
-        List<String> expectedSigs = expected.stream().map(this::normalizeRow).sorted().toList();
-        return actualSigs.equals(expectedSigs);
+    // Robust row comparison: order-insensitive, type-tolerant (integer 1 == double 1.0),
+    // case-insensitive for strings. Returns how many rows matched and whether all matched.
+    private RowComparison compareRows(List<Map<String, Object>> actual, List<Map<String, Object>> expected) {
+        if (actual.isEmpty() && expected.isEmpty()) return new RowComparison(0, 0, true);
+        if (actual.isEmpty()) return new RowComparison(0, expected.size(), false);
+        if (expected.isEmpty()) return new RowComparison(0, 0, false);
+
+        List<Map<String, Object>> remainingExpected = new ArrayList<>(expected);
+        int matched = 0;
+
+        for (Map<String, Object> actualRow : actual) {
+            boolean foundMatch = false;
+            for (int i = 0; i < remainingExpected.size(); i++) {
+                if (rowsMatch(actualRow, remainingExpected.get(i))) {
+                    remainingExpected.remove(i);
+                    matched++;
+                    foundMatch = true;
+                    break;
+                }
+            }
+        }
+
+        boolean allMatch = matched == expected.size() && remainingExpected.isEmpty();
+        return new RowComparison(matched, expected.size(), allMatch);
     }
 
-    private String normalizeRow(Map<String, Object> row) {
-        return row.entrySet().stream()
-                .map(en -> en.getKey().toLowerCase(Locale.ROOT) + "=" + normalizeValue(en.getValue()))
-                .sorted()
-                .collect(Collectors.joining("|"));
+    private boolean rowsMatch(Map<String, Object> rowA, Map<String, Object> rowB) {
+        if (rowA.size() != rowB.size()) return false;
+        for (Map.Entry<String, Object> entry : rowA.entrySet()) {
+            String lowerKey = entry.getKey().toLowerCase(Locale.ROOT);
+            Object valB = null;
+            for (Map.Entry<String, Object> eB : rowB.entrySet()) {
+                if (eB.getKey().toLowerCase(Locale.ROOT).equals(lowerKey)) { valB = eB.getValue(); break; }
+            }
+            if (!valuesMatch(entry.getValue(), valB)) return false;
+        }
+        return true;
     }
 
-    private String normalizeValue(Object v) {
-        if (v == null) return "null";
-        if (v instanceof Number n) return String.valueOf(n.doubleValue());
-        return String.valueOf(v).trim();
+    private boolean valuesMatch(Object a, Object b) {
+        if (a == null && b == null) return true;
+        if (a == null || b == null) return false;
+        // Numeric comparison: treat integer and double as equivalent when values are equal
+        if (a instanceof Number && b instanceof Number) {
+            double da = ((Number) a).doubleValue();
+            double db = ((Number) b).doubleValue();
+            // For integer-valued numbers, compare as longs to avoid floating point issues
+            if (isWholeNumber(da) && isWholeNumber(db)) {
+                return ((Number) a).longValue() == ((Number) b).longValue();
+            }
+            return Math.abs(da - db) < 0.0001;
+        }
+        // String comparison: normalize whitespace (collapse runs, trim) and compare case-insensitively
+        String sa = normalizeSqlString(a.toString());
+        String sb = normalizeSqlString(b.toString());
+        return sa.equalsIgnoreCase(sb);
+    }
+
+    private String normalizeSqlString(String s) {
+        if (s == null) return "";
+        return WHITESPACE.matcher(s.trim()).replaceAll(" ");
+    }
+
+    private boolean isWholeNumber(double d) {
+        return d == Math.floor(d) && !Double.isInfinite(d);
     }
 
     private List<Map<String, Object>> toRows(ResultSet rs) throws SQLException {
@@ -119,4 +172,6 @@ public class SqlSandboxService {
                 .filter(s -> !s.isEmpty())
                 .toList();
     }
+
+    private record RowComparison(int matchedRows, int totalExpected, boolean allMatch) {}
 }

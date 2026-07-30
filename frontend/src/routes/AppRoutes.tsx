@@ -7,6 +7,7 @@ import { fetchMyResults } from '../services/resultService';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import type { Exam } from '../types';
+import type { Action, CodeStateEntry, WebCodeEntry } from '../store/reducer';
 
 import Login from '../features/auth/Login/Login';
 import Sidebar from '../components/Sidebar/Sidebar';
@@ -83,11 +84,15 @@ function StudentExamList() {
     setStartingId(exam.id);
     try {
       const { exam: startedExam, remainingSeconds, lateJoin } = await startExamAttempt(exam.id);
+      let restoredCodeState: Record<string, CodeStateEntry> = {};
+      let restoredWebCode: Record<string, WebCodeEntry> = {};
+      try { restoredCodeState = JSON.parse(localStorage.getItem('testnexus_codeState') || '{}'); } catch { /* ignore */ }
+      try { restoredWebCode = JSON.parse(localStorage.getItem('testnexus_webCode') || '{}'); } catch { /* ignore */ }
       dispatch({
         type: 'SET', payload: {
           screen: 'exam', activeExam: startedExam, examPhase: 'instructions',
-          mcqAnswers: {}, reviews: [], mcqCur: 0, codeState: {}, sqlAnswers: {},
-          sqlSubmitted: {}, sqlResults: {}, webCode: {}, webTab: 'html',
+          mcqAnswers: {}, reviews: [], mcqCur: 0, codeState: restoredCodeState, sqlAnswers: {},
+          sqlSubmitted: {}, sqlResults: {}, webCode: restoredWebCode, webTab: 'html',
           cIdx: 0, sIdx: 0, wIdx: 0, codeLang: 'python', codeTestResults: {},
           timeLeft: remainingSeconds, examStartRemaining: remainingSeconds, tabCount: 0, submitReason: null,
           faceViolations: { noFace: 0, multi: 0 }, certData: null, fbDone: false,

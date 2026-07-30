@@ -52,7 +52,6 @@ export const setupAntiCheat = ({ onTabSwitch, onFullscreenExit }: AntiCheatCallb
     document.removeEventListener('keydown', disableHotkeys);
     document.removeEventListener('fullscreenchange', onFS);
     document.removeEventListener('webkitfullscreenchange', onFS);
-    exitFullscreen();
   };
 };
 

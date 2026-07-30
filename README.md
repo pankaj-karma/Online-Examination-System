@@ -47,7 +47,7 @@ certificate.
 | Frontend | React 19.2.8, TypeScript 5.9.3, Vite 5.4.21, Tailwind CSS 4.3.3 |
 | Backend | Java 21, Spring Boot 3.2.5, Spring Security 6 + JWT, Spring Data JPA / Hibernate 6 |
 | Database | MySQL 8.0 |
-| Code execution | Judge0 CE (RapidAPI) |
+| Code execution | Judge0 CE (Official Community Edition) |
 | SQL execution | H2, per-request in-memory sandbox |
 | Real-time | STOMP over WebSocket (SockJS) — exam timer sync, live proctoring feed |
 

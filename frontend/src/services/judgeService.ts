@@ -1,6 +1,6 @@
 /**
- * Judge Service — code execution via the backend's Judge0 CE integration (RapidAPI).
- * Requires judge0.api-key in application.properties.
+ * Judge Service — code execution via the backend's Judge0 Community Edition integration.
+ * The backend proxies requests to https://ce.judge0.com.
  */
 import { apiPost } from './apiClient';
 
@@ -14,6 +14,7 @@ export interface JudgeTestResult {
   actualOutput: string;
   error: string | null;
   statusId: number;
+  hidden: boolean;
 }
 
 export interface JudgeRunResult {

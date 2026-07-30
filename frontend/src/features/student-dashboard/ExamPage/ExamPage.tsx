@@ -9,7 +9,7 @@ import { useWebcam } from '../../../hooks/useWebcam';
 import Certificate from '../../../components/Certificate/Certificate';
 import { submitExamAttempt } from '../../../services/examService';
 import { fetchResultAnalysis } from '../../../services/resultService';
-import { runCode } from '../../../services/judgeService';
+import { runCode, LANGUAGE_IDS } from '../../../services/judgeService';
 import { runSqlQuery } from '../../../services/sqlService';
 import { connectWs, subscribeWs, publishWs } from '../../../services/wsClient';
 import type { AppState, Action, CodeStateEntry, WebCodeEntry } from '../../../store/reducer';
@@ -23,7 +23,6 @@ export default function ExamPage() {
   const { examPhase } = state;
   if (examPhase === 'instructions') return <ExamInstructions state={state} dispatch={dispatch} />;
   if (examPhase === 'webcam_check') return <WebcamCheck state={state} dispatch={dispatch} />;
-  if (examPhase === 'coding_intro') return <CodingIntro state={state} dispatch={dispatch} />;
   if (examPhase === 'result') return <ExamResult state={state} dispatch={dispatch} />;
   if (examPhase === 'feedback') return <ExamFeedback state={state} dispatch={dispatch} />;
   if (examPhase === 'cert') return <ExamCert state={state} dispatch={dispatch} />;
@@ -163,25 +162,6 @@ function WebcamCheck({ state, dispatch }: PhaseProps) {
   );
 }
 
-// ── CODING INTRO ──────────────────────────────────────────────────────────────
-function CodingIntro({ state, dispatch }: PhaseProps) {
-  const e = state.activeExam!, codingP = e.codingP || [];
-  return (
-    <div className="min-h-screen bg-[linear-gradient(160deg,#eaf3fb,#dceaf6)] dark:bg-[linear-gradient(160deg,#0d121c,#121a28)] flex items-center justify-center p-6">
-      <div className="bg-surface border border-line rounded-[22px] p-9.5 max-w-135 w-full text-center shadow-card-xl relative">
-      <div className="text-[46px] mb-3.5">💻</div>
-      <div className="font-display text-[22px] font-extrabold mb-1.25">MCQ Done! Coding Next</div>
-      <p className="text-[13px] text-muted mb-4.5">Great work on MCQs. Now solve the coding problems.</p>
-      <div className="grid gap-2.5 mb-5.5 grid-cols-3">
-        <div className="bg-surface-2 rounded-xl p-3.5 border border-line"><div className="font-display text-[21px] font-extrabold text-primary">{codingP.length}</div><div className="text-[10px] text-muted mt-0.5">Problems</div></div>
-        <div className="bg-surface-2 rounded-xl p-3.5 border border-line"><div className="font-display text-[21px] font-extrabold text-primary">{codingP.reduce((s, p) => s + p.marks, 0)}</div><div className="text-[10px] text-muted mt-0.5">Marks</div></div>
-        <div className="bg-surface-2 rounded-xl p-3.5 border border-line"><div className="font-display text-[21px] font-extrabold text-primary">{fmtTime(state.timeLeft)}</div><div className="text-[10px] text-muted mt-0.5">Time Left</div></div>
-      </div>
-      <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 w-full justify-center p-3 disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET', payload: { examPhase: 'coding' } })}>Start Coding →</button>
-    </div></div>
-  );
-}
-
 // ── EXAM FRAME ────────────────────────────────────────────────────────────────
 function ExamFrame({ state, dispatch }: PhaseProps) {
   const { activeExam: e, examPhase, mcqCur, mcqAnswers, reviews, cIdx, sIdx, wIdx, timeLeft, tabCount, codeState, sqlAnswers, sqlSubmitted, sqlResults, webCode, codeTestResults, codeLang, examStartRemaining, faceViolations, currentUser, pendingStripMsg } = state;
@@ -189,8 +169,9 @@ function ExamFrame({ state, dispatch }: PhaseProps) {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const submittingRef = useRef(false);
   const isMCQ = examPhase === 'mcq', isCode = examPhase === 'coding', isSQL = examPhase === 'sql', isWeb = examPhase === 'webdev';
+  const isCodingIntro = examPhase === 'coding_intro';
   const mcqQ = exam.mcqQ || [], codingP = exam.codingP || [], sqlP = exam.sqlP || [], webP = exam.webP || [];
-  const phClr = isMCQ ? 'var(--ac)' : isCode ? 'var(--ac3)' : isSQL ? 'var(--warn)' : 'var(--ac2)';
+  const phClr = isMCQ ? 'var(--ac)' : isCodingIntro || isCode ? 'var(--ac3)' : isSQL ? 'var(--warn)' : 'var(--ac2)';
   // This exam's own configured tab-switch limit (set in Exam Config).
   const maxTabs = exam.maxTabSwitches || MAX_TABS;
   const wLeft = maxTabs - tabCount;
@@ -203,10 +184,16 @@ function ExamFrame({ state, dispatch }: PhaseProps) {
     const codeResults: SubmitPayload['codeResults'] = {};
     for (const p of codingP) {
       const trs = codeTestResults[p.id] || [];
-      codeResults[p.id] = { passed: trs.filter(t => t === 'pass').length, total: (p.tests || []).length, lang: codeLang };
+      const cs: CodeStateEntry = codeState[p.id] || {};
+      const lang = typeof cs.lang === 'string' ? cs.lang : codeLang;
+      const rawSource = cs[lang];
+      codeResults[p.id] = { passed: trs.filter(t => t === 'pass').length, total: (p.tests || []).length, lang, sourceCode: typeof rawSource === 'string' ? rawSource : '', languageId: LANGUAGE_IDS[lang] || LANGUAGE_IDS.python };
     }
     const webResults: SubmitPayload['webResults'] = {};
-    for (const p of webP) webResults[p.id] = !!webCode[p.id]?.submitted;
+    for (const p of webP) {
+      const wc = webCode[p.id] || { html: '', css: '', js: '' };
+      webResults[p.id] = { html: wc.html || '', css: wc.css || '', js: wc.js || '', submitted: !!wc.submitted };
+    }
 
     // Server re-executes each submitted SQL query itself for grading.
     const sqlQueries: SubmitPayload['sqlQueries'] = {};
@@ -233,19 +220,22 @@ function ExamFrame({ state, dispatch }: PhaseProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [exam, mcqAnswers, codingP, codeTestResults, codeLang, webP, webCode, sqlP, sqlAnswers, sqlSubmitted, tabCount, faceViolations, timeLeft, examStartRemaining, reviews, codeState, dispatch]);
 
-  // Timer — ref mirrors timeLeft so the interval always reads the current value.
-  const timeLeftRef = useRef(timeLeft);
-  useEffect(() => { timeLeftRef.current = timeLeft; }, [timeLeft]);
+const doSubmitRef = useRef(doSubmit);
+   useEffect(() => { doSubmitRef.current = doSubmit; }, [doSubmit]);
 
-  useEffect(() => {
-    timerRef.current = setInterval(() => {
-      const next = Math.max(0, timeLeftRef.current - 1);
-      dispatch({ type: 'SET', payload: { timeLeft: next } });
-      if (timeLeftRef.current <= 1) { if (timerRef.current) clearInterval(timerRef.current); doSubmit('time'); }
-    }, 1000);
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [examPhase]);
+   // Timer — runs continuously for the entire exam, independent of which
+   // section the student is currently viewing.
+   const timeLeftRef = useRef(timeLeft);
+   useEffect(() => { timeLeftRef.current = timeLeft; }, [timeLeft]);
+
+   useEffect(() => {
+     timerRef.current = setInterval(() => {
+       const next = Math.max(0, timeLeftRef.current - 1);
+       dispatch({ type: 'SET', payload: { timeLeft: next } });
+       if (timeLeftRef.current <= 1) { if (timerRef.current) clearInterval(timerRef.current); doSubmitRef.current('time'); }
+     }, 1000);
+     return () => { if (timerRef.current) clearInterval(timerRef.current); };
+   }, []);
 
   // Live proctoring channel: publishes tab-switch/fullscreen events, and listens for the
   // server's own timer sync + force-submit on tab-limit/time breaches.
@@ -259,7 +249,7 @@ function ExamFrame({ state, dispatch }: PhaseProps) {
           if (msg.type === 'TIMER_SYNC' && msg.examId === exam.id && msg.remainingSeconds != null) {
             dispatch({ type: 'SET', payload: { timeLeft: Math.max(0, Number(msg.remainingSeconds)) } });
           } else if (msg.type === 'FORCE_SUBMIT' && msg.examId === exam.id) {
-            doSubmit(msg.reason || 'time');
+            doSubmitRef.current(msg.reason || 'time');
           }
         }));
       },
@@ -276,32 +266,32 @@ function ExamFrame({ state, dispatch }: PhaseProps) {
   const pendingStripMsgRef = useRef(pendingStripMsg);
   useEffect(() => { pendingStripMsgRef.current = pendingStripMsg; }, [pendingStripMsg]);
 
-  useEffect(() => {
-    const cleanup = setupAntiCheat({
-      onTabSwitch: () => {
-        const violationCount = tabCountRef.current + 1;
-        tabCountRef.current = violationCount; // update immediately — don't wait for the render round-trip
-        dispatch({ type: 'TAB_SWITCH' });
-        publishWs('/app/exam.event', { type: 'TAB_SWITCH', examId: exam.id, studentId: currentUser?.id, studentName: state.userName, violationCount });
-        if (violationCount >= maxTabs) doSubmit('tabLimit');
-      },
-      onFullscreenExit: () => {
-        publishWs('/app/exam.event', { type: 'FULLSCREEN_EXIT', examId: exam.id, studentId: currentUser?.id, studentName: state.userName });
-        const b = document.getElementById('fs-blocker');
-        if (b) b.style.display = 'flex';
-      },
-    });
-    // Re-show the warning strip on tab return; the "N warnings left" pill is reactive already.
-    const onVis = () => {
-      if (!document.hidden && pendingStripMsgRef.current) {
-        const strip = document.getElementById('sec-strip');
-        if (strip) { strip.textContent = pendingStripMsgRef.current; strip.style.display = 'flex'; setTimeout(() => { strip.style.display = 'none'; dispatch({ type: 'CLEAR_STRIP' }); }, 5500); }
-      }
-    };
-    document.addEventListener('visibilitychange', onVis);
-    return () => { cleanup(); document.removeEventListener('visibilitychange', onVis); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [examPhase]);
+useEffect(() => {
+     const cleanup = setupAntiCheat({
+       onTabSwitch: () => {
+         const violationCount = tabCountRef.current + 1;
+         tabCountRef.current = violationCount; // update immediately — don't wait for the render round-trip
+         dispatch({ type: 'TAB_SWITCH' });
+         publishWs('/app/exam.event', { type: 'TAB_SWITCH', examId: exam.id, studentId: currentUser?.id, studentName: state.userName, violationCount });
+         if (violationCount >= maxTabs) doSubmitRef.current('tabLimit');
+       },
+       onFullscreenExit: () => {
+         publishWs('/app/exam.event', { type: 'FULLSCREEN_EXIT', examId: exam.id, studentId: currentUser?.id, studentName: state.userName });
+         const b = document.getElementById('fs-blocker');
+         if (b) b.style.display = 'flex';
+       },
+     });
+     // Re-show the warning strip on tab return; the "N warnings left" pill is reactive already.
+     const onVis = () => {
+       if (!document.hidden && pendingStripMsgRef.current) {
+         const strip = document.getElementById('sec-strip');
+         if (strip) { strip.textContent = pendingStripMsgRef.current; strip.style.display = 'flex'; setTimeout(() => { strip.style.display = 'none'; dispatch({ type: 'CLEAR_STRIP' }); }, 5500); }
+       }
+     };
+     document.addEventListener('visibilitychange', onVis);
+     return () => { cleanup(); document.removeEventListener('visibilitychange', onVis); };
+     // eslint-disable-next-line react-hooks/exhaustive-deps
+   }, []);
 
   const reFS = () => { const el = document.documentElement; if (el.requestFullscreen) el.requestFullscreen().then(() => { const b = document.getElementById('fs-blocker'); if (b) b.style.display = 'none'; }).catch(() => {}); };
 
@@ -312,6 +302,9 @@ function ExamFrame({ state, dispatch }: PhaseProps) {
       if (sqlP.length > 0) return <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET', payload: { examPhase: 'sql' } })}>MCQ Done → SQL</button>;
       if (webP.length > 0) return <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET', payload: { examPhase: 'webdev' } })}>MCQ Done → Web</button>;
       return <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-[rgba(224,69,94,.08)] text-danger border border-[rgba(224,69,94,.22)] hover:bg-[rgba(224,69,94,.16)] px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => doSubmit('manual')}>⬆ Submit</button>;
+    }
+    if (p === 'coding_intro') {
+      return <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET', payload: { examPhase: 'coding' } })}>Start Coding →</button>;
     }
     if (p === 'coding') {
       if (sqlP.length > 0) return <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET', payload: { examPhase: 'sql' } })}>Coding Done → SQL</button>;
@@ -337,7 +330,8 @@ function ExamFrame({ state, dispatch }: PhaseProps) {
       <div className="bg-surface border-b border-line h-13.5 px-4.5 flex items-center justify-between shrink-0 shadow-card">
         <div className="flex items-center gap-2.5">
           <div className="font-display text-[13px] font-extrabold text-secondary">Test<span className="text-primary">Nexus</span></div>
-          <div className="flex items-center gap-1.5 bg-surface-2 border border-line-strong rounded-full px-3 py-1.25 text-[11.5px] font-bold text-foreground"><div className="w-1.5 h-1.5 rounded-full animate-blink" style={{ background: phClr }} />{isMCQ ? 'MCQ' : isCode ? 'Coding' : isSQL ? 'SQL' : 'Web Dev'}</div>
+          <div className="flex items-center gap-1.5 bg-surface-2 border border-line-strong rounded-full px-3 py-1.25 text-[11.5px] font-bold text-foreground"><div className="w-1.5 h-1.5 rounded-full animate-blink" style={{ background: phClr }} />{isMCQ ? 'MCQ' : isCodingIntro ? 'Coding' : isCode ? 'Coding' : isSQL ? 'SQL' : isWeb ? 'Web Dev' : ''}</div>
+          {isCodingIntro && mcqQ.length > 0 && <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET', payload: { examPhase: 'mcq' } })}>← MCQ</button>}
           {isCode && mcqQ.length > 0 && <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET', payload: { examPhase: 'mcq' } })}>← MCQ</button>}
           {isSQL && codingP.length > 0 && <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET', payload: { examPhase: 'coding' } })}>← Coding</button>}
           {isWeb && sqlP.length > 0 && <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET', payload: { examPhase: 'sql' } })}>← SQL</button>}
@@ -367,6 +361,21 @@ function ExamFrame({ state, dispatch }: PhaseProps) {
             <i className="ti ti-shield-off text-[13px]" aria-hidden="true" /> Tab + fullscreen monitored
           </div>
         </div>
+        {isCodingIntro && (
+          <div className="flex-1 bg-[linear-gradient(160deg,#eaf3fb,#dceaf6)] dark:bg-[linear-gradient(160deg,#0d121c,#121a28)] flex items-center justify-center p-6 overflow-hidden">
+            <div className="bg-surface border border-line rounded-[22px] p-9.5 max-w-135 w-full text-center shadow-card-xl relative">
+              <div className="text-[46px] mb-3.5">💻</div>
+              <div className="font-display text-[22px] font-extrabold mb-1.25">MCQ Done! Coding Next</div>
+              <p className="text-[13px] text-muted mb-4.5">Great work on MCQs. Now solve the coding problems.</p>
+              <div className="grid gap-2.5 mb-5.5 grid-cols-3">
+                <div className="bg-surface-2 rounded-xl p-3.5 border border-line"><div className="font-display text-[21px] font-extrabold text-primary">{codingP.length}</div><div className="text-[10px] text-muted mt-0.5">Problems</div></div>
+                <div className="bg-surface-2 rounded-xl p-3.5 border border-line"><div className="font-display text-[21px] font-extrabold text-primary">{codingP.reduce((s, p) => s + p.marks, 0)}</div><div className="text-[10px] text-muted mt-0.5">Marks</div></div>
+                <div className="bg-surface-2 rounded-xl p-3.5 border border-line"><div className="font-display text-[21px] font-extrabold text-primary">{fmtTime(timeLeft)}</div><div className="text-[10px] text-muted mt-0.5">Time Left</div></div>
+              </div>
+              <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 w-full justify-center p-3 disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET', payload: { examPhase: 'coding' } })}>Start Coding →</button>
+            </div>
+          </div>
+        )}
         {isMCQ && <MCQSection state={state} dispatch={dispatch} />}
         {isCode && <CodingSection state={state} dispatch={dispatch} />}
         {isSQL && <SQLSection state={state} dispatch={dispatch} />}
@@ -502,7 +511,7 @@ function CodingSection({ state, dispatch }: PhaseProps) {
   return (
     <div className="flex-1 p-5.5 overflow-y-auto pt-3.5">
       <div className="flex items-center gap-1.75 max-w-325 mx-auto mb-3">
-        {probs.map((p, i) => <button key={p.id} className={`text-foreground btn btn-sm ${cIdx === i ? 'btn-p' : 'btn-s'}`} onClick={() => dispatch({ type: 'SET', payload: { cIdx: i } })}>{codeState[p.id]?.submitted ? '✅' : '⬜'} {p.title}</button>)}
+        {probs.map((p, i) => <button key={p.id} className={`inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 px-2.5 py-1.25 rounded-[7px] text-[11px] border border-line-strong ${cIdx === i ? 'bg-primary text-white border-primary' : 'bg-surface text-secondary hover:bg-surface-2 hover:border-primary'}`} onClick={() => dispatch({ type: 'SET', payload: { cIdx: i } })}>{codeState[p.id]?.submitted ? '✅' : '⬜'} {p.title}</button>)}
         <span className="ml-auto text-xs text-muted">{probs.filter(p => codeState[p.id]?.submitted).length}/{probs.length} submitted</span>
       </div>
       <div className="grid grid-cols-2 gap-4 max-w-325 mx-auto">
@@ -524,7 +533,7 @@ function CodingSection({ state, dispatch }: PhaseProps) {
             <div className="flex gap-1.25">
               <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET_CODE', probId: prob.id, lang, val: CODE_STARTERS[lang] })}>↺</button>
               <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-[rgba(224,144,42,.08)] text-warning border border-[rgba(224,144,42,.24)] hover:bg-[rgba(224,144,42,.16)] px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={runningId === prob.id} onClick={runTests}>{runningId === prob.id ? '⟳ Running…' : '▶ Run Tests'}</button>
-              <button className={`btn btn-sm text-foreground ${cs.submitted ? 'btn-g' : 'btn-p'}`} disabled={!!cs.submitted} onClick={() => dispatch({ type: 'SUBMIT_CODE', probId: prob.id })}>{cs.submitted ? '✅ Submitted' : '⬆ Submit'}</button>
+              <button className={`inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 px-3 py-1.5 text-[11.5px] rounded-lg border disabled:opacity-45 disabled:cursor-not-allowed ${cs.submitted ? 'bg-[rgba(26,166,194,.08)] text-accent border-[rgba(26,166,194,.24)] hover:bg-[rgba(26,166,194,.16)]' : 'bg-(image:--grad) text-white border-transparent shadow-card-lg hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5'}`} disabled={!!cs.submitted} onClick={() => dispatch({ type: 'SUBMIT_CODE', probId: prob.id })}>{cs.submitted ? '✅ Submitted' : '⬆ Submit'}</button>
             </div>
           </div>
           <textarea className="flex-1 bg-[#0f2438] font-mono text-[12.5px] leading-[1.75] text-[#dbe7f2] border-none outline-none p-3.75 px-4.25 resize-none min-h-65 tab-2" value={code} onChange={ev => dispatch({ type: 'SET_CODE', probId: prob.id, lang, val: ev.target.value })} spellCheck={false} />
@@ -561,7 +570,7 @@ function SQLSection({ state, dispatch }: PhaseProps) {
   return (
     <div className="flex-1 p-5.5 overflow-y-auto pt-3.5">
       <div className="flex items-center gap-1.75 max-w-325 mx-auto mb-3">
-        {probs.map((p, i) => <button key={p.id} className={`btn btn-sm ${sIdx === i ? 'btn-p' : 'btn-s'}`} onClick={() => dispatch({ type: 'SET', payload: { sIdx: i } })}>{sqlSubmitted[p.id] ? '✅' : '⬜'} {p.title}</button>)}
+        {probs.map((p, i) => <button key={p.id} className={`inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 px-2.5 py-1.25 rounded-[7px] text-[11px] border border-line-strong ${sIdx === i ? 'bg-primary text-white border-primary' : 'bg-surface text-secondary hover:bg-surface-2 hover:border-primary'}`} onClick={() => dispatch({ type: 'SET', payload: { sIdx: i } })}>{sqlSubmitted[p.id] ? '✅' : '⬜'} {p.title}</button>)}
       </div>
       <div className="grid grid-cols-[230px_1fr] gap-4 max-w-325 mx-auto">
         <div className="bg-surface border border-line rounded-2xl p-4 overflow-y-auto shadow-card">
@@ -578,7 +587,7 @@ function SQLSection({ state, dispatch }: PhaseProps) {
             <div className="flex gap-1.25">
               <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET_SQL', probId: prob.id, val: '-- Write your SQL query here\nSELECT * FROM employees;' })}>↺ Reset</button>
               <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-[rgba(224,144,42,.08)] text-warning border border-[rgba(224,144,42,.24)] hover:bg-[rgba(224,144,42,.16)] px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={running} onClick={runSQL}>{running ? '⏳ Running…' : '▶ Run Query'}</button>
-              <button className={`btn btn-sm ${subm ? 'btn-g' : 'btn-p'}`} disabled={subm} onClick={() => dispatch({ type: 'SUBMIT_SQL', probId: prob.id })}>{subm ? '✅ Submitted' : '⬆ Submit'}</button>
+              <button className={`inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 px-3 py-1.5 text-[11.5px] rounded-lg border disabled:opacity-45 disabled:cursor-not-allowed ${subm ? 'bg-[rgba(26,166,194,.08)] text-accent border-[rgba(26,166,194,.24)] hover:bg-[rgba(26,166,194,.16)]' : 'bg-(image:--grad) text-white border-transparent shadow-card-lg hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5'}`} disabled={subm} onClick={() => dispatch({ type: 'SUBMIT_SQL', probId: prob.id })}>{subm ? '✅ Submitted' : '⬆ Submit'}</button>
             </div>
           </div>
           <textarea className="flex-1 bg-[#0f2438] font-mono text-[12.5px] leading-[1.75] text-[#dbe7f2] border-none outline-none p-3.75 px-4.25 resize-none min-h-50 tab-2" value={sql} onChange={ev => dispatch({ type: 'SET_SQL', probId: prob.id, val: ev.target.value })} spellCheck={false} />
@@ -593,6 +602,7 @@ function SQLSection({ state, dispatch }: PhaseProps) {
 function WebDevSection({ state, dispatch }: PhaseProps) {
   const { activeExam: e, wIdx, webCode } = state;
   const [activeTab, setActiveTab] = useState<'html' | 'css' | 'js'>('html');
+  const [autoRefresh, setAutoRefresh] = useState(false);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const probs = e!.webP || [], prob = probs[wIdx];
   if (!prob) return null;
@@ -609,10 +619,15 @@ function WebDevSection({ state, dispatch }: PhaseProps) {
     } catch { /* ignore preview render errors */ }
   }, [wc]);
   useEffect(() => { updatePreview(); }, [wc, updatePreview]);
+  useEffect(() => {
+    if (!autoRefresh) return;
+    const interval = setInterval(updatePreview, 2000);
+    return () => clearInterval(interval);
+  }, [autoRefresh, updatePreview]);
   return (
     <div className="flex-1 p-5.5 overflow-y-auto pt-3.5">
       <div className="flex items-center gap-1.75 max-w-325 mx-auto mb-3">
-        {probs.map((p, i) => <button key={p.id} className={`btn btn-sm ${wIdx === i ? 'btn-p' : 'btn-s'}`} onClick={() => dispatch({ type: 'SET', payload: { wIdx: i } })}>{webCode[p.id]?.submitted ? '✅' : '⬜'} {p.title}</button>)}
+        {probs.map((p, i) => <button key={p.id} className={`inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 px-2.5 py-1.25 rounded-[7px] text-[11px] border border-line-strong ${wIdx === i ? 'bg-primary text-white border-primary' : 'bg-surface text-secondary hover:bg-surface-2 hover:border-primary'}`} onClick={() => dispatch({ type: 'SET', payload: { wIdx: i } })}>{webCode[p.id]?.submitted ? '✅' : '⬜'} {p.title}</button>)}
       </div>
       <div className="grid grid-cols-2 gap-4 max-w-325 mx-auto">
         <div className="flex flex-col gap-2.25">
@@ -633,7 +648,9 @@ function WebDevSection({ state, dispatch }: PhaseProps) {
         <div className="flex flex-col gap-2.25">
           <div className="flex items-center justify-between">
             <div className="text-[13px] font-bold">👁 Live Preview</div>
-            <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" onClick={updatePreview}>↺ Refresh</button>
+            <div className="flex gap-1.25">
+              <button className={`inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed ${autoRefresh ? 'bg-[rgba(16,217,160,.12)] text-accent border border-[rgba(16,217,160,.24)]' : 'bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary'}`} onClick={() => setAutoRefresh(!autoRefresh)}>{autoRefresh ? '⟳ Auto' : '↺ Refresh'}</button>
+            </div>
           </div>
           <div className="flex-1 bg-white rounded-[10px] overflow-hidden border border-line min-h-105">
             <iframe ref={iframeRef} title="preview" sandbox="allow-scripts" className="w-full h-full min-h-105 border-none" />

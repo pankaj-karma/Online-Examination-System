@@ -91,7 +91,10 @@ public class ResultAnalysisService {
         List<ExamResult> sorted = allAttempts.stream()
                 .sorted(Comparator.comparingDouble(ExamResult::getPercentage).reversed()).toList();
         int rank = 1;
-        for (ExamResult ar : sorted) { if (ar.getId().equals(r.getId())) break; rank++; }
+        for (ExamResult ar : sorted) {
+            if (ar.getPercentage() > r.getPercentage()) rank++;
+            if (ar.getId().equals(r.getId())) break;
+        }
         o.rank = rank; o.totalStudents = allAttempts.size();
         o.percentile = allAttempts.isEmpty() ? 0 : (int) Math.round((allAttempts.size() - rank) * 100.0 / allAttempts.size());
 
@@ -100,7 +103,10 @@ public class ResultAnalysisService {
             List<ExamResult> branchMates = allAttempts.stream().filter(ar -> branch.equals(ar.getStudent().getBranch())).toList();
             List<ExamResult> branchSorted = branchMates.stream().sorted(Comparator.comparingDouble(ExamResult::getPercentage).reversed()).toList();
             int bRank = 1;
-            for (ExamResult ar : branchSorted) { if (ar.getId().equals(r.getId())) break; bRank++; }
+            for (ExamResult ar : branchSorted) {
+                if (ar.getPercentage() > r.getPercentage()) bRank++;
+                if (ar.getId().equals(r.getId())) break;
+            }
             o.branchRank = bRank; o.branchTotal = branchMates.size();
         }
         return o;

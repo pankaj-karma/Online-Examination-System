@@ -1,6 +1,5 @@
 import { gradeFor, scoreCalc } from '../utils/helpers';
 import { MAX_TABS } from '../utils/antiCheat';
-import { shuffleArray, shuffleOptions } from '../utils/randomizer';
 import type {
   User, Exam, Question, MCQQuestion, ExamMode, ExamStatus, FaceViolations, ExamResultSummary, ResultAnalysis, ExamFormState,
 } from '../types';
@@ -210,7 +209,10 @@ export function reducer(state: AppState, action: Action): AppState {
       currentUser: action.user || null,
       adminInfo: action.user || { name: action.name, email: action.email || 'admin@testnexus.com', phone: '+91 9876500000', institute: 'TestNexus Institute' } as Partial<User>,
     };
-    case 'LOGOUT': return { ...INIT_STATE, allQ: state.allQ, exams: state.exams, users: state.users, theme: state.theme };
+    case 'LOGOUT': {
+      try { localStorage.removeItem('testnexus_codeState'); localStorage.removeItem('testnexus_webCode'); } catch { /* ignore */ }
+      return { ...INIT_STATE, allQ: state.allQ, exams: state.exams, users: state.users, theme: state.theme };
+    }
     case 'GOTO_PAGE': return { ...state, page: action.page, adminViewExamId: null, adminViewStudentResult: null, viewingResult: null };
     case 'ADD_Q': return { ...state, allQ: [...state.allQ, action.q], modal: null };
     case 'EDIT_Q': return { ...state, allQ: state.allQ.map(q => String(q.id) === String(action.q.id) ? action.q : q), modal: null };
@@ -234,15 +236,15 @@ export function reducer(state: AppState, action: Action): AppState {
     case 'CLOSE_EXAM': return { ...state, exams: state.exams.map(e => e.id === action.id ? { ...e, status: 'closed' as ExamStatus } : e) };
     case 'OPEN_EXAM': return { ...state, exams: state.exams.map(e => e.id === action.id ? { ...e, status: 'active' as ExamStatus } : e) };
     case 'START_EXAM': {
+      let restoredCodeState: Record<string, CodeStateEntry> = {};
+      let restoredWebCode: Record<string, WebCodeEntry> = {};
+      try { restoredCodeState = JSON.parse(localStorage.getItem('testnexus_codeState') || '{}'); } catch { /* ignore */ }
+      try { restoredWebCode = JSON.parse(localStorage.getItem('testnexus_webCode') || '{}'); } catch { /* ignore */ }
       const exam = action.exam;
-      let mcqQ = [...(exam.mcqQ || [])];
-      if (exam.randomizeQ) mcqQ = shuffleArray(mcqQ);
-      if (exam.randomizeOpts) mcqQ = mcqQ.map(shuffleOptions);
-      const startedExam: Exam = { ...exam, mcqQ };
       return {
-        ...state, screen: 'exam', activeExam: startedExam, examPhase: 'instructions',
-        mcqAnswers: {}, reviews: [], mcqCur: 0, codeState: {}, sqlAnswers: {},
-        sqlSubmitted: {}, sqlResults: {}, webCode: {}, webTab: 'html',
+        ...state, screen: 'exam', activeExam: exam, examPhase: 'instructions',
+        mcqAnswers: {}, reviews: [], mcqCur: 0, codeState: restoredCodeState, sqlAnswers: {},
+        sqlSubmitted: {}, sqlResults: {}, webCode: restoredWebCode, webTab: 'html',
         cIdx: 0, sIdx: 0, wIdx: 0, codeLang: 'python', codeTestResults: {},
         timeLeft: (exam.duration || 75) * 60, examStartRemaining: (exam.duration || 75) * 60, tabCount: 0, submitReason: null,
         faceViolations: { noFace: 0, multi: 0 }, certData: null, fbDone: false,
@@ -274,6 +276,7 @@ export function reducer(state: AppState, action: Action): AppState {
         timeUsed: (e.duration || 75) * 60 - state.timeLeft,
         certificateIssued: false, certId: null, certIssuedDate: null,
       };
+      try { localStorage.removeItem('testnexus_codeState'); localStorage.removeItem('testnexus_webCode'); } catch { /* ignore */ }
       const updatedExams = state.exams.map(ex =>
         ex.id === e.id ? { ...ex, allResults: [...(ex.allResults || []), record] } as unknown as Exam : ex,
       );
@@ -290,22 +293,30 @@ export function reducer(state: AppState, action: Action): AppState {
     }
     case 'SET_CODE': {
       const cs = state.codeState[action.probId] || {};
-      return { ...state, codeState: { ...state.codeState, [action.probId]: { ...cs, [action.lang]: action.val } } };
+      const newCodeState = { ...state.codeState, [action.probId]: { ...cs, [action.lang]: action.val } };
+      try { localStorage.setItem('testnexus_codeState', JSON.stringify(newCodeState)); } catch { /* ignore */ }
+      return { ...state, codeState: newCodeState };
     }
     case 'SUBMIT_CODE': {
       const cs = state.codeState[action.probId] || {};
-      return { ...state, codeState: { ...state.codeState, [action.probId]: { ...cs, submitted: true } } };
+      const newCodeState = { ...state.codeState, [action.probId]: { ...cs, submitted: true, lang: state.codeLang } };
+      try { localStorage.setItem('testnexus_codeState', JSON.stringify(newCodeState)); } catch { /* ignore */ }
+      return { ...state, codeState: newCodeState };
     }
     case 'SET_SQL': return { ...state, sqlAnswers: { ...state.sqlAnswers, [action.probId]: action.val } };
     case 'SUBMIT_SQL': return { ...state, sqlSubmitted: { ...state.sqlSubmitted, [action.probId]: true } };
     case 'SET_SQL_RESULT': return { ...state, sqlResults: { ...state.sqlResults, [action.probId]: action.result } };
     case 'SET_WEB_CODE': {
       const wc = state.webCode[action.probId] || {};
-      return { ...state, webCode: { ...state.webCode, [action.probId]: { ...wc, [action.tab]: action.val } } };
+      const newWebCode = { ...state.webCode, [action.probId]: { ...wc, [action.tab]: action.val } };
+      try { localStorage.setItem('testnexus_webCode', JSON.stringify(newWebCode)); } catch { /* ignore */ }
+      return { ...state, webCode: newWebCode };
     }
     case 'SUBMIT_WEB': {
       const wc = state.webCode[action.probId] || {};
-      return { ...state, webCode: { ...state.webCode, [action.probId]: { ...wc, submitted: true } } };
+      const newWebCode = { ...state.webCode, [action.probId]: { ...wc, submitted: true } };
+      try { localStorage.setItem('testnexus_webCode', JSON.stringify(newWebCode)); } catch { /* ignore */ }
+      return { ...state, webCode: newWebCode };
     }
     case 'SET_TEST_RESULTS': return { ...state, codeTestResults: { ...state.codeTestResults, [action.probId]: action.results } };
     case 'TOGGLE_FB_CHECK': {

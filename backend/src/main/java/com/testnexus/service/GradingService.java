@@ -12,6 +12,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class GradingService {
@@ -19,28 +20,31 @@ public class GradingService {
     private final QuestionRepository questionRepository;
     private final ObjectMapper objectMapper;
     private final SqlSandboxService sqlSandboxService;
+    private final Judge0Service judge0Service;
 
-    public GradingService(QuestionRepository questionRepository, ObjectMapper objectMapper, SqlSandboxService sqlSandboxService) {
+    public GradingService(QuestionRepository questionRepository, ObjectMapper objectMapper, SqlSandboxService sqlSandboxService, Judge0Service judge0Service) {
         this.questionRepository = questionRepository;
         this.objectMapper = objectMapper;
         this.sqlSandboxService = sqlSandboxService;
+        this.judge0Service = judge0Service;
     }
 
     public static class GradingResult {
         public int mcqScore, codingScore, sqlScore, webScore, totalScore, maxScore;
         public double percentage; public boolean passed; public String grade;
+        public Map<String, Object> executionDetails;
     }
 
     public GradingResult grade(Exam exam, ExamDto.SubmitRequest submission, Long studentId) {
-        // Resolve the per-student question subset for randomize-count exams (show N of pool).
         List<Long> mcqIds = ShuffleUtil.resolveShownIds(studentId, parseIds(exam.getMcqQuestionIds()), exam.getRandomizeMcqCount());
         List<Long> codingIds = ShuffleUtil.resolveShownIds(studentId, parseIds(exam.getCodingQuestionIds()), exam.getRandomizeCodingCount());
 
         GradingResult result = new GradingResult();
+        result.executionDetails = new java.util.HashMap<>();
         result.mcqScore    = gradeMcq(exam, submission, studentId, mcqIds);
-        result.codingScore = gradeCoding(submission, codingIds);
-        result.sqlScore    = gradeSql(exam, submission);
-        result.webScore    = gradeWeb(exam, submission);
+        result.codingScore = gradeCoding(exam, submission, codingIds, result.executionDetails);
+        result.sqlScore    = gradeSql(exam, submission, result.executionDetails);
+        result.webScore    = gradeWeb(exam, submission, result.executionDetails);
         result.totalScore  = result.mcqScore + result.codingScore + result.sqlScore + result.webScore;
         result.maxScore    = sumMarks(mcqIds) + sumMarks(codingIds)
                 + sumMarks(parseIds(exam.getSqlQuestionIds())) + sumMarks(parseIds(exam.getWebDevQuestionIds()));
@@ -60,8 +64,6 @@ public class GradingService {
             if (qOpt.isEmpty()) continue;
             Question q = qOpt.get();
             if (q.getCorrectIndex() == null) continue;
-            // If options were shown shuffled (randomizeOpts), `selected` is a display-position
-            // index — map it back to the original option index before comparing to the answer key.
             int actualIndex = selected;
             if (exam.isRandomizeOpts()) {
                 int optionCount = countOptions(q.getOptions());
@@ -78,21 +80,35 @@ public class GradingService {
         catch (Exception e) { return 0; }
     }
 
-    private int gradeCoding(ExamDto.SubmitRequest submission, List<Long> codingIds) {
+    private int gradeCoding(Exam exam, ExamDto.SubmitRequest submission, List<Long> codingIds, Map<String, Object> executionDetails) {
         if (submission.getCodeResults() == null) return 0;
         int score = 0;
         for (Long qId : codingIds) {
             ExamDto.CodeResult cr = submission.getCodeResults().get(String.valueOf(qId));
-            if (cr == null || cr.getTotal() == 0) continue;
+            if (cr == null) continue;
             var qOpt = questionRepository.findById(qId);
             if (qOpt.isEmpty()) continue;
-            score += (int) Math.round((double) cr.getPassed() / cr.getTotal() * qOpt.get().getMarks());
+            Question q = qOpt.get();
+            String sourceCode = cr.getSourceCode();
+            int languageId = cr.getLanguageId();
+            if (sourceCode == null || sourceCode.isBlank() || languageId == 0) continue;
+            Judge0Service.JudgeResponse jr = judge0Service.runCodeForGrading(qId, sourceCode, languageId);
+            int totalTestCases = jr.total();
+            int passedTestCases = jr.passed();
+            if (totalTestCases > 0) {
+                double perTestCaseMarks = (double) q.getMarks() / totalTestCases;
+                score += (int) Math.round(passedTestCases * perTestCaseMarks);
+            }
+            Map<String, Object> detail = new java.util.HashMap<>();
+            detail.put("passed", passedTestCases);
+            detail.put("total", totalTestCases);
+            detail.put("results", jr.results());
+            executionDetails.put(String.valueOf(qId), detail);
         }
         return score;
     }
 
-    // Re-executes each submitted SQL query server-side and grades against expectedOutput.
-    private int gradeSql(Exam exam, ExamDto.SubmitRequest submission) {
+    private int gradeSql(Exam exam, ExamDto.SubmitRequest submission, Map<String, Object> executionDetails) {
         if (submission.getSqlQueries() == null) return 0;
         int score = 0;
         for (Long qId : parseIds(exam.getSqlQuestionIds())) {
@@ -101,21 +117,39 @@ public class GradingService {
             var qOpt = questionRepository.findById(qId);
             if (qOpt.isEmpty()) continue;
             Question q = qOpt.get();
-            boolean correct = sqlSandboxService.runAndCheck(q.getSeedDataSql(), q.getExpectedOutput(), query);
-            if (correct) score += q.getMarks();
+            SqlSandboxService.SqlGrade grade = sqlSandboxService.grade(q.getSeedDataSql(), q.getExpectedOutput(), query);
+            if (grade.totalRows() > 0) {
+                double perRowMarks = (double) q.getMarks() / grade.totalRows();
+                score += (int) Math.round(grade.matchedRows() * perRowMarks);
+            }
+            Map<String, Object> detail = new java.util.HashMap<>();
+            detail.put("matchedRows", grade.matchedRows());
+            detail.put("totalRows", grade.totalRows());
+            detail.put("allMatch", grade.allMatch());
+            detail.put("error", grade.error());
+            executionDetails.put(String.valueOf(qId), detail);
         }
         return score;
     }
 
-    private int gradeWeb(Exam exam, ExamDto.SubmitRequest submission) {
+    private int gradeWeb(Exam exam, ExamDto.SubmitRequest submission, Map<String, Object> executionDetails) {
         if (submission.getWebResults() == null) return 0;
         int score = 0;
         for (Long qId : parseIds(exam.getWebDevQuestionIds())) {
-            Boolean submitted = submission.getWebResults().get(String.valueOf(qId));
-            if (submitted == null || !submitted) continue;
+            ExamDto.WebDevResult wr = submission.getWebResults().get(String.valueOf(qId));
+            if (wr == null) continue;
             var qOpt = questionRepository.findById(qId);
             if (qOpt.isEmpty()) continue;
-            score += qOpt.get().getMarks();
+            boolean hasContent = (wr.getHtml() != null && !wr.getHtml().isBlank())
+                    || (wr.getCss() != null && !wr.getCss().isBlank())
+                    || (wr.getJs() != null && !wr.getJs().isBlank());
+            if (hasContent) score += qOpt.get().getMarks();
+            Map<String, Object> detail = new java.util.HashMap<>();
+            detail.put("hasContent", hasContent);
+            detail.put("htmlLength", wr.getHtml() != null ? wr.getHtml().length() : 0);
+            detail.put("cssLength", wr.getCss() != null ? wr.getCss().length() : 0);
+            detail.put("jsLength", wr.getJs() != null ? wr.getJs().length() : 0);
+            executionDetails.put(String.valueOf(qId), detail);
         }
         return score;
     }
