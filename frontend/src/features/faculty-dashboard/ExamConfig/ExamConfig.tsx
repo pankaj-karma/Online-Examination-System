@@ -398,7 +398,6 @@ export default function ExamConfig() {
 
       {modal === 'create-exam' && examForm && (
         <Modal title={modal === "create-exam" ? "📝 Create New Exam" : "✏️ Edit Exam"} onClose={() => dispatch({ type: 'SET', payload: { modal: null } })} width={560}>
-          {formErr && <div className="bg-[rgba(249,69,96,0.08)] border border-[rgba(249,69,96,0.2)] rounded-lg px-3.25 py-2 mb-3 text-[12.5px] text-danger">⚠️ {formErr}</div>}
           <div className="mb-3.5"><label className="block text-[11.5px] text-muted mb-1.5 font-semibold tracking-[.2px]">Exam Title</label><input className="w-full bg-surface-2 border border-line-strong rounded-[10px] px-3.5 py-2.5 text-foreground font-sans text-[13px] outline-none transition-all duration-200 placeholder:text-faint focus:border-primary focus:bg-surface focus:ring-[3px] focus:ring-[rgba(43,127,184,.12)]" value={examForm.title || ''} onChange={e => setForm({ title: e.target.value })} placeholder="Mid-Semester CS Exam" /></div>
           <div className="mb-3.5"><label className="block text-[11.5px] text-muted mb-1.5 font-semibold tracking-[.2px]">Exam Mode</label>
             <div className="grid grid-cols-3 gap-2.5 mt-1.25">{MODES.map(m => (
@@ -462,6 +461,7 @@ export default function ExamConfig() {
           {needsCoding && <QuestionPicker label="Coding Problems" field="codingIds" items={codingQ} examForm={examForm} dispatch={dispatch} render={q => <>{q.title} <span className="text-muted">({q.marks}m)</span></>} />}
           {needsSQL && <QuestionPicker label="SQL Problems" field="sqlIds" items={sqlQ} examForm={examForm} dispatch={dispatch} render={q => <>{q.title} <span className="text-muted">({q.marks}m)</span></>} />}
           {needsWeb && <QuestionPicker label="Web Dev Problems" field="webIds" items={webQ} examForm={examForm} dispatch={dispatch} render={q => <>{q.title} <span className="text-muted">({q.marks}m)</span></>} />}
+          {formErr && <div className="bg-[rgba(249,69,96,0.08)] border border-[rgba(249,69,96,0.2)] rounded-lg px-3.25 py-2 mb-3 text-[12.5px] text-danger">⚠️ {formErr}</div>}
           <div className="flex gap-2 mt-1">
             {(() => {
               const currentStatus = editExamId ? exams.find(e => e.id === editExamId)?.status : null;

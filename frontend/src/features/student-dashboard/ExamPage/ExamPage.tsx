@@ -47,6 +47,7 @@ function ExamInstructions({ state, dispatch }: PhaseProps) {
           {sqlP.length > 0 && <div className="bg-surface-2 rounded-xl p-3.5 border border-line"><div className="font-display text-[21px] font-extrabold text-primary">{sqlP.length}</div><div className="text-[10px] text-muted mt-0.5">SQL</div></div>}
           {webP.length > 0 && <div className="bg-surface-2 rounded-xl p-3.5 border border-line"><div className="font-display text-[21px] font-extrabold text-primary">{webP.length}</div><div className="text-[10px] text-muted mt-0.5">Web Dev</div></div>}
           <div className="bg-surface-2 rounded-xl p-3.5 border border-line"><div className="font-display text-[21px] font-extrabold text-primary">{e.duration || 75}m</div><div className="text-[10px] text-muted mt-0.5">Duration</div></div>
+          {/* <div className="bg-surface-2 rounded-xl p-3.5 border border-line"><div className="font-display text-[21px] font-extrabold text-primary">{e.duration || 75}m</div><div className="text-[10px] text-muted mt-0.5">Duration</div></div> */}
         </div>
         <div className="text-left bg-surface-2 rounded-xl p-3.5 px-4.25 mb-5 border border-line">
           {([e.webcamEnabled !== false && 'Webcam proctoring with face detection is active throughout', `Switching tabs ${e.maxTabSwitches || MAX_TABS} times will auto-submit your exam`, 'The exam runs in fullscreen — exiting prompts you to return', 'Right-click and copy shortcuts are disabled', 'Use “Mark for review” to flag MCQs you want to revisit', 'A short feedback form appears after you submit'] as Array<string | false>).filter(Boolean).map(r => (
@@ -166,7 +167,8 @@ function WebcamCheck({ state, dispatch }: PhaseProps) {
 function CodingIntro({ state, dispatch }: PhaseProps) {
   const e = state.activeExam!, codingP = e.codingP || [];
   return (
-    <div className="min-h-screen bg-[linear-gradient(160deg,#eaf3fb,#dceaf6)] dark:bg-[linear-gradient(160deg,#0d121c,#121a28)] flex items-center justify-center p-6"><div className="bg-surface border border-line rounded-[22px] p-9.5 max-w-135 w-full text-center shadow-card-xl relative">
+    <div className="min-h-screen bg-[linear-gradient(160deg,#eaf3fb,#dceaf6)] dark:bg-[linear-gradient(160deg,#0d121c,#121a28)] flex items-center justify-center p-6">
+      <div className="bg-surface border border-line rounded-[22px] p-9.5 max-w-135 w-full text-center shadow-card-xl relative">
       <div className="text-[46px] mb-3.5">💻</div>
       <div className="font-display text-[22px] font-extrabold mb-1.25">MCQ Done! Coding Next</div>
       <p className="text-[13px] text-muted mb-4.5">Great work on MCQs. Now solve the coding problems.</p>
@@ -725,7 +727,8 @@ function ExamFeedback({ state, dispatch }: PhaseProps) {
   const { activeExam: e, fbRatings, fbChecks, fbComment, fbDone } = state;
   const exam = e!;
   const SL = ['', 'Poor', 'Fair', 'Good', 'Very Good', 'Excellent'];
-  if (fbDone) return <div className="min-h-screen bg-[linear-gradient(160deg,#eaf3fb,#dceaf6)] dark:bg-[linear-gradient(160deg,#0d121c,#121a28)] flex items-center justify-center p-6"><div className="bg-surface border border-line rounded-[22px] p-8.5 max-w-130 w-full shadow-card-xl text-center"><div className="text-[52px] mb-3">🙏</div><div className="font-display text-xl font-extrabold mb-1.5 text-amber-400">Thank You!</div><div className="text-[13px] text-muted mb-4.5">Feedback submitted for <strong>{exam.title}</strong>.</div><button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3.5 py-2.5 text-[13px] rounded-[10px] disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET', payload: { screen: 'app', page: 'dashboard', activeExam: null } })}>← Dashboard</button></div></div>;
+  if (fbDone) return <div className="min-h-screen bg-[linear-gradient(160deg,#eaf3fb,#dceaf6)] dark:bg-[linear-gradient(160deg,#0d121c,#121a28)] flex items-center justify-center p-6">
+    <div className="bg-surface border border-line rounded-[22px] p-8.5 max-w-2xl w-full shadow-card-xl text-center"><div className="text-[52px] mb-3">🙏</div><div className="font-display text-xl font-extrabold mb-1.5 text-amber-400">Thank You!</div><div className="text-[13px] text-muted mb-4.5">Feedback submitted for <strong>{exam.title}</strong>.</div><button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3.5 py-2.5 text-[13px] rounded-[10px] disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET', payload: { screen: 'app', page: 'dashboard', activeExam: null } })}>← Dashboard</button></div></div>;
   const secs: Array<{ key: string; label: string; q: string; type: 'stars' | 'check'; opts?: string[] }> = [
     { key: 'overall', label: 'Overall Experience', q: 'How was the overall exam?', type: 'stars' },
     ...((exam.mcqQ || []).length > 0 ? [{ key: 'mcq', label: 'MCQ Section', q: 'Rate the MCQ questions', type: 'stars' as const }] : []),
@@ -736,7 +739,8 @@ function ExamFeedback({ state, dispatch }: PhaseProps) {
     { key: 'interface', label: 'Platform Interface', q: 'Rate the interface', type: 'stars' },
     { key: 'issues', label: 'Issues Faced', q: 'Select all that apply', type: 'check', opts: ['Questions unclear', 'Timer too short', 'Platform slow', 'Webcam issues', 'Fullscreen problems', 'No issues at all'] },
   ];
-  return <div className="min-h-screen bg-[linear-gradient(160deg,#eaf3fb,#dceaf6)] dark:bg-[linear-gradient(160deg,#0d121c,#121a28)] flex items-center justify-center p-6"><div className="bg-surface border border-line rounded-[22px] p-8.5 max-w-130 w-full shadow-card-xl">
+  return <div className="min-h-screen bg-[linear-gradient(160deg,#eaf3fb,#dceaf6)] dark:bg-[linear-gradient(160deg,#0d121c,#121a28)] flex items-center justify-center p-6">
+    <div className="bg-surface border border-line rounded-[22px] p-8.5 max-w-2xl w-full shadow-card-xl">
     <div className="text-[28px] mb-2.25">📋</div>
     <div className="font-display text-xl font-extrabold text-foreground mb-1">Post-Exam Feedback</div>
     <div className="text-[13px] text-muted mb-5.5">Rate your experience with <strong>{exam.title}</strong>.</div>

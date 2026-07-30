@@ -5,9 +5,44 @@ import { Button, Card, CardHead, Spinner } from '../../../components/ui';
 import { fetchExamResults } from '../../../services/resultService';
 import { fetchStudents, fetchFaculty } from '../../../services/userService';
 import type { User } from '../../../types';
+import { Badge } from '@/components/Badge/Badge';
 
 type Counts = { faculty: number; students: number; pending: number; certs: number | null };
 const ZERO: Counts = { faculty: 0, students: 0, pending: 0, certs: null };
+
+const formatDate = (value?: string | null) => {
+  if (!value) return "—";
+  return new Date(value).toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+};
+
+const formatTime = (value?: string | null) => {
+  if (!value) return "--:--";
+  return new Date(value).toLocaleTimeString("en-IN", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
+
+const getTotalQuestions = (e: any) =>
+  (e.mcqQ?.length || 0) +
+  (e.codingP?.length || 0) +
+  (e.sqlP?.length || 0) +
+  (e.webP?.length || 0);
+
+const getTotalMarks = (e: any) => {
+  const sum = (arr?: { marks?: number }[]) =>
+    (arr || []).reduce((t, q) => t + (q.marks || 0), 0);
+  return (
+    sum(e.mcqQ) +
+    sum(e.codingP) +
+    sum(e.sqlP) +
+    sum(e.webP)
+  );
+};
 
 export default function SuperAdminDashboard() {
   const { state, dispatch } = useAuth();
@@ -69,16 +104,35 @@ export default function SuperAdminDashboard() {
           <CardHead title="Exams Needing Your Approval" />
           {pendingExams.length === 0 ? (
             <div className="text-[13px] text-muted">Nothing waiting — you're all caught up. 🎉</div>
-          ) : pendingExams.slice(0, 5).map(e => (
-            <div key={e.id} className="flex items-center justify-between py-2 border-b border-line">
-              <div>
-                <div className="font-semibold text-[13px] text-foreground">{e.title}</div>
-                <div className="text-[11px] text-muted">Faculty: {e.createdBy || "Faculty"}</div>
-                <div className="text-[11px] text-muted">{e.mode.toUpperCase()} • {e.duration} min</div>
+          ) : pendingExams.slice(0, 5).map(e => {
+            const totalQuestions = getTotalQuestions(e);
+            const totalMarks = getTotalMarks(e);
+            return (
+              <div key={e.id} className="py-3 border-b border-line last:border-0">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex-1">
+                    <div className="font-bold text-[14px] text-foreground">{e.title}</div>
+                    <div className="text-[11px] text-muted mt-1">Faculty: <strong className="text-foreground">{" "}{e.createdBy || "Faculty"}</strong></div>
+                    <div className="text-[11px] text-muted mt-1">📅 {formatDate(e.startTime)} {" • "} 🕒 {formatTime(e.startTime)} {" - "} {formatTime(e.endTime)}</div>
+                    <div className="text-[11px] text-muted mt-1">{e.mode.toUpperCase()}{" • "}{e.duration} min{" • "}{totalQuestions} Questions{" • "}{totalMarks} Marks</div>
+                    <div className="flex flex-wrap gap-1.5 mt-2">
+                      {(e.mcqQ?.length || 0) > 0 && <Badge cls="b-blue"> {e.mcqQ.length} MCQ </Badge>}
+                      {(e.codingP?.length || 0) > 0 && <Badge cls="b-green"> {e.codingP.length} Coding </Badge>}
+                      {(e.sqlP?.length || 0) > 0 && <Badge cls="b-yellow"> {e.sqlP.length} SQL </Badge>}
+                      {(e.webP?.length || 0) > 0 && <Badge cls="b-purple"> {e.webP.length} Web </Badge>}
+                      {e.webcamEnabled && <Badge cls="b-blue"> 📷 Webcam </Badge>}
+                      {e.randomizeQ && <Badge cls="b-blue"> 🔀 Random Q </Badge>}
+                      {e.randomizeOpts && <Badge cls="b-blue"> 🔀 Random Opt </Badge>}
+                      {e.isFinalExam && <Badge cls="b-red"> 🏁 Final </Badge>}
+                    </div>
+                  </div>
+                  <Button variant="primary" size="sm" onClick={() => dispatch({ type: "SET", payload: { page: "examapprovals", }, })}>
+                    Review →
+                  </Button>
+                </div>
               </div>
-              <Button variant="primary" size="sm" onClick={() => dispatch({ type: 'SET', payload: { page: 'examapprovals' } })}>Review →</Button>
-            </div>
-          ))}
+            );
+          })}
         </Card>
         <Card>
           <CardHead title="Quick Actions" />

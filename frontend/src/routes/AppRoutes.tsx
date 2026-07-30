@@ -35,10 +35,49 @@ function StudentExamList() {
   const { state, dispatch } = useAuth();
   const { exams, examHistory } = state;
   const [startingId, setStartingId] = useState<number | null>(null);
-  // Only Head-Admin-approved exams are visible to students.
-  const active = exams.filter(e => e.status === 'active');
   // Exams the student has already submitted — the backend refuses to re-start these.
   const submittedExamIds = new Set((examHistory || []).map(h => h.examId));
+
+  const getPriority = (exam: Exam) => {
+    const access = checkAccess(exam);
+    const submitted = submittedExamIds.has(exam.id);
+    if (access.ok && !submitted) return 0;
+    if (access.status === "upcoming") return 1;
+    if (submitted) return 2;
+    return 3;
+  };
+
+  const active = exams.filter(e => e.status === "active").sort((a, b) => {
+      const diff = getPriority(a) - getPriority(b);
+      if (diff !== 0) return diff;
+      return (
+        new Date(a.startTime || a.date || 0).getTime() -
+        new Date(b.startTime || b.date || 0).getTime()
+      );
+    });
+
+  const formatDate = (value?: string | null) => {
+    if (!value) return '--';
+    const d = new Date(value);
+    return isNaN(d.getTime())
+      ? '--'
+      : d.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      });
+  };
+  const formatTime = (value?: string | null) => {
+    if (!value) return '--:--';
+    const d = new Date(value);
+    return isNaN(d.getTime())
+      ? '--:--'
+      : d.toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      });
+  };
 
   const handleStart = async (exam: Exam) => {
     setStartingId(exam.id);
@@ -91,14 +130,14 @@ function StudentExamList() {
             <div className="flex items-center justify-between mb-3">
               <div>
                 <div className="font-display text-[15px] font-bold text-foreground">{e.title}</div>
-                <div className="text-[11px] text-muted mt-0.75">{e.date || 'Any time'} · {e.duration} min · {e.mode}</div>
+                <div className="text-[11px] text-muted mt-0.75">{formatDate(e.date) || "Any time"} · {e.duration} min · {e.mode}</div>
               </div>
               <Badge cls={submitted ? 'b-blue' : a.ok ? 'b-green' : a.status === 'upcoming' ? 'b-blue' : 'b-red'}>
                 {submitted ? '✅ Submitted' : a.ok ? '🟢 Open' : a.status === 'upcoming' ? '🕐 ' + a.msg : '🔴 ' + a.msg}
               </Badge>
             </div>
             <div className="flex gap-1.5 flex-wrap mb-2.25">
-              <Badge cls="b-purple">{e.mode}</Badge>
+              <Badge cls="b-purple">{e.mode.toUpperCase()}</Badge>
               {(e.mcqQ || []).length > 0 && <Badge cls="b-blue">{e.mcqQ.length} MCQ</Badge>}
               {(e.codingP || []).length > 0 && <Badge cls="b-green">{e.codingP.length} Coding</Badge>}
               {(e.sqlP || []).length > 0 && <Badge cls="b-yellow">{e.sqlP.length} SQL</Badge>}
@@ -109,10 +148,10 @@ function StudentExamList() {
             {(e.startTime || e.endTime) && (
               <div className={['rounded-[10px] px-3.5 py-2.5 flex items-center gap-2 text-[12px] mt-2.25',
                 a.ok ? 'bg-[rgba(26,166,194,.08)] border border-[rgba(26,166,194,.28)] text-accent' :
-                a.status === 'closed' ? 'bg-[rgba(224,69,94,.08)] border border-[rgba(224,69,94,.28)] text-danger' :
-                'bg-[rgba(224,144,42,.08)] border border-[rgba(224,144,42,.24)] text-warning'].join(' ')}>
+                  a.status === 'closed' ? 'bg-[rgba(224,69,94,.08)] border border-[rgba(224,69,94,.28)] text-danger' :
+                    'bg-[rgba(224,144,42,.08)] border border-[rgba(224,144,42,.24)] text-warning'].join(' ')}>
                 <i className="ti ti-clock text-[13px]" aria-hidden="true" />
-                {' '}Window: {e.startTime || '--:--'} – {e.endTime || '--:--'}{e.date ? ` on ${e.date}` : ''}
+                {' '}Window: {formatTime(e.startTime)} – {formatTime(e.endTime)} on {formatDate(e.startTime)}
               </div>
             )}
             <div className="mt-3.25">

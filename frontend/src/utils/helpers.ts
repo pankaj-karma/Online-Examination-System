@@ -40,17 +40,6 @@ export const checkAccess = (e: { startTime?: string | Date | null; endTime?: str
   };
 }
 
-// export const checkAccess = (e: { startTime?: string | null; endTime?: string | null }): AccessCheck => {
-//   if (!e.startTime || !e.endTime) return { ok: true, status: 'open', msg: 'No restriction' };
-//   const now = new Date(), s = new Date(), en = new Date();
-//   const [sh, sm] = e.startTime.split(':').map(Number);
-//   const [eh, em] = e.endTime.split(':').map(Number);
-//   s.setHours(sh, sm, 0, 0); en.setHours(eh, em, 0, 0);
-//   if (now < s) return { ok: false, status: 'upcoming', msg: `Opens at ${e.startTime}` };
-//   if (now > en) return { ok: false, status: 'closed', msg: `Closed at ${e.endTime}` };
-//   return { ok: true, status: 'open', msg: `Open until ${e.endTime}` };
-// };
-
 export const gradeFor = (pct: number): string =>
   pct >= 90 ? 'A+' : pct >= 80 ? 'A' : pct >= 70 ? 'B' : pct >= 60 ? 'C' : 'F';
 
