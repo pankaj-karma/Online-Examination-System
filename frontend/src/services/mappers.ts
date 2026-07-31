@@ -14,7 +14,8 @@ const TYPE_TO_FRONTEND: Record<BackendQuestionType, QuestionType> = {
   MCQ: 'mcq', CODING: 'coding', SQL: 'sql', WEBDEV: 'webdev',
 };
 const STATUS_TO_FRONTEND: Record<string, ExamStatus> = {
-  DRAFT: 'draft', PENDING_APPROVAL: 'pending_approval', ACTIVE: 'active', REJECTED: 'rejected', CLOSED: 'closed',
+  DRAFT: 'draft', PENDING_APPROVAL: 'pending_approval', APPROVED: 'active', PUBLISHED: 'active', LIVE: 'active',
+  REJECTED: 'rejected', COMPLETED: 'closed', ARCHIVED: 'closed',
 };
 const STATUS_TO_BACKEND: Record<string, string> = Object.fromEntries(
   Object.entries(STATUS_TO_FRONTEND).map(([k, v]) => [v, k]),
@@ -84,6 +85,9 @@ export function mapExamFromBackend(dto: ExamDto): Exam {
     showResult: dto.showResult, showCertificate: dto.showCertificate, isFinalExam: dto.finalExam,
     randomizeQ: dto.randomizeQ, randomizeOpts: dto.randomizeOpts,
     webcamEnabled: dto.webcamEnabled, maxTabSwitches: dto.maxTabSwitches, lateJoinCapEnabled: dto.lateJoinCapEnabled,
+    negativeMarking: dto.negativeMarking, negativeMarkPercent: dto.negativeMarkPercent, passingMarks: dto.passingMarks,
+    scheduledAt: dto.scheduledAt, publishedAt: dto.publishedAt, completedAt: dto.completedAt, archivedAt: dto.archivedAt,
+    cloneSourceExamId: dto.cloneSourceExamId,
     randomizeMcqCount: dto.randomizeMcqCount, randomizeCodingCount: dto.randomizeCodingCount,
     mcqQ: (dto.mcqQ || []).map(mapQuestionFromBackend) as MCQQuestion[],
     codingP: (dto.codingP || []).map(mapQuestionFromBackend) as CodingQuestion[],
@@ -104,6 +108,8 @@ export function mapExamToBackend(exam: Partial<Exam>, options: { submitForApprov
     randomizeQ: !!exam.randomizeQ, randomizeOpts: !!exam.randomizeOpts,
     webcamEnabled: exam.webcamEnabled !== false, maxTabSwitches: exam.maxTabSwitches ?? 5,
     lateJoinCapEnabled: exam.lateJoinCapEnabled !== false,
+    negativeMarking: !!exam.negativeMarking, negativeMarkPercent: exam.negativeMarkPercent ?? 0, passingMarks: exam.passingMarks ?? 0,
+    scheduledAt: exam.scheduledAt || null,
     mcqQuestionIds: (exam.mcqQ || []).map(q => q.id), codingQuestionIds: (exam.codingP || []).map(q => q.id),
     sqlQuestionIds: (exam.sqlP || []).map(q => q.id), webDevQuestionIds: (exam.webP || []).map(q => q.id),
     randomizeMcqCount: exam.randomizeMcqCount || 0, randomizeCodingCount: exam.randomizeCodingCount || 0,
@@ -140,6 +146,7 @@ export function mapResultFromBackend(dto: ResultDto): ExamResultSummary {
     mcqQ: [], codingP: [], sqlP: [], webP: [],
     mcqAnswers: dto.mcqAnswersSnapshot ? safeParse<Record<string, number>>(dto.mcqAnswersSnapshot, {}) : {},
     reviews: dto.reviewsSnapshot ? safeParse<string[]>(dto.reviewsSnapshot, []) : [],
+    submittedAt: dto.submittedAt || undefined,
   };
 }
 

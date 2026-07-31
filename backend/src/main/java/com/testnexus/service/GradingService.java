@@ -3,10 +3,12 @@ package com.testnexus.service;
 import com.testnexus.dto.ExamDto;
 import com.testnexus.entity.Exam;
 import com.testnexus.entity.Question;
+import com.testnexus.entity.QuestionOption;
+import com.testnexus.entity.SqlMetadata;
+import com.testnexus.repository.QuestionOptionRepository;
 import com.testnexus.repository.QuestionRepository;
 import com.testnexus.util.ShuffleUtil;
 import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,12 +20,15 @@ import java.util.Map;
 public class GradingService {
     private static final Logger log = LoggerFactory.getLogger(GradingService.class);
     private final QuestionRepository questionRepository;
+    private final QuestionOptionRepository questionOptionRepository;
     private final ObjectMapper objectMapper;
     private final SqlSandboxService sqlSandboxService;
     private final Judge0Service judge0Service;
 
-    public GradingService(QuestionRepository questionRepository, ObjectMapper objectMapper, SqlSandboxService sqlSandboxService, Judge0Service judge0Service) {
+    public GradingService(QuestionRepository questionRepository, QuestionOptionRepository questionOptionRepository,
+                             ObjectMapper objectMapper, SqlSandboxService sqlSandboxService, Judge0Service judge0Service) {
         this.questionRepository = questionRepository;
+        this.questionOptionRepository = questionOptionRepository;
         this.objectMapper = objectMapper;
         this.sqlSandboxService = sqlSandboxService;
         this.judge0Service = judge0Service;
@@ -63,21 +68,18 @@ public class GradingService {
             var qOpt = questionRepository.findById(qId);
             if (qOpt.isEmpty()) continue;
             Question q = qOpt.get();
-            if (q.getCorrectIndex() == null) continue;
-            int actualIndex = selected;
+            List<QuestionOption> options = questionOptionRepository.findByQuestionIdOrderById(qId);
+            if (options.isEmpty()) continue;
             if (exam.isRandomizeOpts()) {
-                int optionCount = countOptions(q.getOptions());
-                if (optionCount > 0) actualIndex = ShuffleUtil.toOriginalIndex(studentId, qId, optionCount, selected);
+                int optionCount = options.size();
+                if (optionCount > 0) selected = ShuffleUtil.toOriginalIndex(studentId, qId, optionCount, selected);
             }
-            if (q.getCorrectIndex().equals(actualIndex)) score += q.getMarks();
+            if (selected >= 0 && selected < options.size()) {
+                QuestionOption selectedOption = options.get(selected);
+                if (selectedOption.isCorrect()) score += q.getMarks();
+            }
         }
         return score;
-    }
-
-    private int countOptions(String optionsJson) {
-        if (optionsJson == null || optionsJson.isBlank()) return 0;
-        try { JsonNode node = objectMapper.readTree(optionsJson); return node.isArray() ? node.size() : 0; }
-        catch (Exception e) { return 0; }
     }
 
     private int gradeCoding(Exam exam, ExamDto.SubmitRequest submission, List<Long> codingIds, Map<String, Object> executionDetails) {
@@ -117,7 +119,10 @@ public class GradingService {
             var qOpt = questionRepository.findById(qId);
             if (qOpt.isEmpty()) continue;
             Question q = qOpt.get();
-            SqlSandboxService.SqlGrade grade = sqlSandboxService.grade(q.getSeedDataSql(), q.getExpectedOutput(), query);
+            SqlMetadata sqlMeta = q.getSqlMetadata();
+            SqlSandboxService.SqlGrade grade = sqlSandboxService.grade(
+                    sqlMeta != null ? sqlMeta.getSeedDataSql() : null,
+                    sqlMeta != null ? sqlMeta.getExpectedOutputJson() : null, query);
             if (grade.totalRows() > 0) {
                 double perRowMarks = (double) q.getMarks() / grade.totalRows();
                 score += (int) Math.round(grade.matchedRows() * perRowMarks);

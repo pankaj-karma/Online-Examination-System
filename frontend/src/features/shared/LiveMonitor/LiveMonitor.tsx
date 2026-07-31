@@ -41,7 +41,7 @@ export default function LiveMonitor() {
   useEffect(() => {
     if (!selectedExamId) return;
     setEvents([]); setConnected(false); setConnError('');
-    let unsub = () => {};
+    let unsub = () => { };
     const disconnect = connectWs({
       onConnect: () => {
         setConnected(true);
@@ -96,7 +96,7 @@ export default function LiveMonitor() {
       {selectedExamId && (
         <div className="grid grid-cols-[1fr_260px] gap-3.5">
           <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card overflow-hidden">
-            <div className="px-4 py-2.5 border-b border-line font-semibold text-[13px]">Live Event Feed</div>
+            <div className="px-4 py-2.5 border-b border-line font-semibold text-[13px] text-foreground">Live Event Feed</div>
             <div className="h-110 overflow-y-auto px-4 py-2.5">
               {connError && <div className="text-[12.5px] text-danger py-2.5">⚠️ {connError}</div>}
               {events.length === 0 && !connError && (
@@ -124,7 +124,7 @@ export default function LiveMonitor() {
           </div>
 
           <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card">
-            <div className="font-semibold text-[13px] mb-2.5">⚠️ Warning Counts</div>
+            <div className="font-semibold text-[13px] text-foreground mb-2.5">⚠️ Warning Counts</div>
             {Object.keys(violationCounts).length === 0 ? (
               <div className="text-xs text-muted">No violations reported yet.</div>
             ) : (

@@ -9,7 +9,6 @@ import org.springframework.stereotype.Service;
 import java.sql.*;
 import java.util.*;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 // Per-request SQL sandbox: seeds a disposable H2 instance from a question's seedDataSql,
 // blocks destructive statements, and executes the student's query for real grading/preview.
@@ -97,12 +96,10 @@ public class SqlSandboxService {
         int matched = 0;
 
         for (Map<String, Object> actualRow : actual) {
-            boolean foundMatch = false;
             for (int i = 0; i < remainingExpected.size(); i++) {
                 if (rowsMatch(actualRow, remainingExpected.get(i))) {
                     remainingExpected.remove(i);
                     matched++;
-                    foundMatch = true;
                     break;
                 }
             }

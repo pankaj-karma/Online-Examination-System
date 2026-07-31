@@ -24,5 +24,16 @@ public interface ExamResultRepository extends JpaRepository<ExamResult, Long> {
     @Query("SELECT COUNT(r) FROM ExamResult r WHERE r.exam.id = :examId AND r.passed = true")
     Long countPassedByExamId(@Param("examId") Long examId);
 
+    @Query("SELECT r FROM ExamResult r WHERE r.exam.id = :examId ORDER BY r.percentage DESC")
+    List<ExamResult> findLeaderboardByExamId(@Param("examId") Long examId);
+
     Optional<ExamResult> findByCertId(String certId);
+
+    @Query("SELECT s.name, e.title, r.totalScore, r.maxScore, r.percentage, r.grade, r.passed, r.submittedAt " +
+           "FROM ExamResult r JOIN r.student s JOIN r.exam e WHERE r.exam.id = :examId")
+    List<Object[]> findRawResultsForExam(@Param("examId") Long examId);
+
+    long countByPassedTrue();
+
+    List<ExamResult> findTop5ByOrderBySubmittedAtDesc();
 }

@@ -5,8 +5,10 @@ import com.testnexus.dto.ResultAnalysisDto.*;
 import com.testnexus.entity.Exam;
 import com.testnexus.entity.ExamResult;
 import com.testnexus.entity.Question;
+import com.testnexus.entity.QuestionOption;
 import com.testnexus.entity.User;
 import com.testnexus.repository.ExamResultRepository;
+import com.testnexus.repository.QuestionOptionRepository;
 import com.testnexus.repository.QuestionRepository;
 import com.testnexus.util.ShuffleUtil;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -17,16 +19,18 @@ import org.springframework.stereotype.Service;
 import java.util.*;
 import java.util.stream.Collectors;
 
-// Computes the per-student breakdown behind the "My Analysis" page.
 @Service
 public class ResultAnalysisService {
     private final ExamResultRepository examResultRepository;
     private final QuestionRepository questionRepository;
+    private final QuestionOptionRepository questionOptionRepository;
     private final ObjectMapper objectMapper;
 
-    public ResultAnalysisService(ExamResultRepository examResultRepository, QuestionRepository questionRepository, ObjectMapper objectMapper) {
-        this.examResultRepository = examResultRepository; 
+    public ResultAnalysisService(ExamResultRepository examResultRepository, QuestionRepository questionRepository,
+                                    QuestionOptionRepository questionOptionRepository, ObjectMapper objectMapper) {
+        this.examResultRepository = examResultRepository;
         this.questionRepository = questionRepository;
+        this.questionOptionRepository = questionOptionRepository;
         this.objectMapper = objectMapper;
     }
 
@@ -39,7 +43,6 @@ public class ResultAnalysisService {
         if (!isStaff && !isOwner) throw new AccessDeniedException("You do not have access to this result");
         if (!isStaff && !result.isShowResult()) throw new AccessDeniedException("Results have not been released for this exam yet");
 
-        // Resolve the same per-student question subset this exam actually showed.
         List<Long> mcqIds = ShuffleUtil.resolveShownIds(result.getStudent().getId(), parseIds(exam.getMcqQuestionIds()), exam.getRandomizeMcqCount());
         List<Question> mcqQuestions = mcqIds.stream().flatMap(id -> questionRepository.findById(id).stream()).toList();
         Map<Long, Integer> mcqAnswers = parseIntMap(result.getMcqAnswersSnapshot());
@@ -130,7 +133,6 @@ public class ResultAnalysisService {
             s.correct = correct; s.wrong = wrong; s.skipped = qs.size() - correct - wrong;
             s.accuracyPct = qs.isEmpty() ? 0 : round1(correct * 100.0 / qs.size());
             s.marks = marks; s.totalMarks = totalMarks;
-            // Real per-subject timing isn't tracked; proportionally allocate total time used by question share.
             s.estimatedTimeSeconds = mcqQuestions.isEmpty() ? 0 : Math.round(totalTimeUsed * (qs.size() / (float) mcqQuestions.size()));
             result.add(s);
         }
@@ -215,7 +217,7 @@ public class ResultAnalysisService {
             rv.questionId = q.getId();
             rv.index = i + 1;
             rv.questionText = q.getQuestionText();
-            rv.options = getOptionsForStudent( exam, studentId, q);
+            rv.options = getOptionsForStudent(exam, studentId, q);
             rv.correctIndex = getCorrectIndexForStudent(exam, studentId, q);
             rv.selectedIndex = answers.get(q.getId());
             rv.status = rv.selectedIndex == null ? "skipped" : rv.selectedIndex.equals(rv.correctIndex) ? "correct" : "wrong";
@@ -229,7 +231,7 @@ public class ResultAnalysisService {
     private Insights buildInsights(List<SubjectBreakdown> subjects, Overall overall, TimeManagement time, ExamResult r) {
         Insights ins = new Insights();
         ins.strengths = subjects.stream().filter(s -> s.accuracyPct >= 70)
-                .map(s -> s.subject + " — " + Math.round(s.accuracyPct) + "% accuracy").limit(3).collect(Collectors.toList());
+                .map(s -> s.subject + " - " + Math.round(s.accuracyPct) + "% accuracy").limit(3).collect(Collectors.toList());
         if (ins.strengths.isEmpty() && overall.accuracyPct >= 60) ins.strengths.add("Solid overall accuracy across the exam");
 
         ins.weaknesses = subjects.stream().filter(s -> s.accuracyPct < 60)
@@ -237,13 +239,13 @@ public class ResultAnalysisService {
         if (overall.skipped > 2) ins.weaknesses.add(overall.skipped + " questions were left unanswered");
 
         ins.timeInsights = new ArrayList<>();
-        ins.timeInsights.add(time.usedSeconds <= time.allowedSeconds * 0.9 ? "Good time management — finished with time to spare" : "Time was tight — consider pacing more evenly");
+        ins.timeInsights.add(time.usedSeconds <= time.allowedSeconds * 0.9 ? "Good time management - finished with time to spare" : "Time was tight - consider pacing more evenly");
         ins.timeInsights.add("Average " + time.avgPerQuestionSeconds + "s per question");
-        ins.timeInsights.add("time".equals(r.getSubmitReason()) || "timeout".equals(r.getSubmitReason()) ? "Ran out of time before finishing" : "Finished within the allotted time");
+        ins.timeInsights.add("timeout".equals(r.getSubmitReason()) ? "Ran out of time before finishing" : "Finished within the allotted time");
 
         ins.recommendations = new ArrayList<>();
         for (SubjectBreakdown s : subjects) if (s.accuracyPct < 60) ins.recommendations.add("Revise " + s.subject + " topics");
-        ins.recommendations.add(overall.skipped > 0 ? overall.skipped + " question(s) left blank — attempt every question next time" : "No blanks — great coverage!");
+        ins.recommendations.add(overall.skipped > 0 ? overall.skipped + " question(s) left blank - attempt every question next time" : "No blanks - great coverage!");
         ins.recommendations.add(overall.percentage < 75 ? "Practice more MCQs to build speed and accuracy" : "Try harder difficulty sets to keep improving");
         return ins;
     }
@@ -265,45 +267,38 @@ public class ResultAnalysisService {
 
     private int getCorrectIndexForStudent(Exam exam, Long studentId, Question q) {
         if (!exam.isRandomizeOpts()) {
-            return q.getCorrectIndex();
+            List<QuestionOption> options = questionOptionRepository.findByQuestionIdOrderById(q.getId());
+            for (int i = 0; i < options.size(); i++) {
+                if (options.get(i).isCorrect()) return i;
+            }
+            return 0;
         }
-        int optionCount = countOptions(q);
-        return ShuffleUtil.toDisplayIndex(
-                studentId,
-                q.getId(),
-                optionCount,
-                q.getCorrectIndex());
+        List<QuestionOption> options = questionOptionRepository.findByQuestionIdOrderById(q.getId());
+        int optionCount = options.size();
+        return ShuffleUtil.toDisplayIndex(studentId, q.getId(), optionCount, getCorrectOptionIndex(q));
     }
 
-    private int countOptions(Question q) {
-        if (q.getOptions() == null || q.getOptions().isBlank()) {
-            return 0;
+    private int getCorrectOptionIndex(Question q) {
+        List<QuestionOption> options = questionOptionRepository.findByQuestionIdOrderById(q.getId());
+        for (int i = 0; i < options.size(); i++) {
+            if (options.get(i).isCorrect()) return i;
         }
-        try {
-            return objectMapper.readTree(q.getOptions()).size();
-        } catch (Exception e) {
-            return 0;
-        }
+        return 0;
     }
 
     private List<String> getOptionsForStudent(Exam exam, Long studentId, Question q) {
         List<String> options = new ArrayList<>();
-        try {
-            if (q.getOptions() == null || q.getOptions().isBlank()) {
-                return options;
-            }
-            List<String> original = objectMapper.readValue( q.getOptions(), new TypeReference<List<String>>() { });
-            if (!exam.isRandomizeOpts()) {
-                return original;
-            }
-            List<Integer> permutation = ShuffleUtil.optionPermutation( studentId, q.getId(), original.size());
-            for (Integer index : permutation) {
-                options.add(original.get(index));
-            }
-            return options;
-        } catch (Exception e) {
+        List<QuestionOption> allOptions = questionOptionRepository.findByQuestionIdOrderById(q.getId());
+        if (allOptions.isEmpty()) return options;
+        if (!exam.isRandomizeOpts()) {
+            for (QuestionOption opt : allOptions) options.add(opt.getOptionText());
             return options;
         }
+        List<Integer> permutation = ShuffleUtil.optionPermutation(studentId, q.getId(), allOptions.size());
+        for (Integer index : permutation) {
+            options.add(allOptions.get(index).getOptionText());
+        }
+        return options;
     }
 
     private double round1(double v) { return Math.round(v * 10.0) / 10.0; }

@@ -6,6 +6,7 @@ frontend/.env.*
 
 backend/target/
 backend/.mvn/
+backend/uploads/
 *.class
 *.jar
 *.war
@@ -13,5 +14,6 @@ backend/.mvn/
 .DS_Store
 .idea/
 .vscode/
+.kilo/
 *.code-workspace
 *.log

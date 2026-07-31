@@ -12,6 +12,7 @@ public class Exam {
     @Column(nullable = false) private String title;
     @Column(columnDefinition = "TEXT") private String description;
     private String mode;
+    @Column(name = "duration_minutes", nullable = false)
     private int duration;
     private LocalDateTime startTime;
     private LocalDateTime endTime;
@@ -23,17 +24,35 @@ public class Exam {
     private boolean showCertificate;
     private boolean isFinalExam;
 
-    // Question order / option order randomization (per-attempt shuffle)
+    @Column(name = "randomize_questions", nullable = false)
     private boolean randomizeQ;
+    @Column(name = "randomize_options", nullable = false)
     private boolean randomizeOpts;
 
-    // Proctoring
     private boolean webcamEnabled = true;
     private int maxTabSwitches = 5;
 
-    // Late-join handling: students joining after startTime still get capped
-    // to (endTime - joinTime), never the full duration.
+    @Column(name = "late_join_cap_enabled", nullable = false)
     private boolean lateJoinCapEnabled = true;
+
+    private boolean negativeMarking;
+    private double negativeMarkPercent;
+    private double passingMarks;
+
+    @Column(name = "scheduled_at")
+    private LocalDateTime scheduledAt;
+
+    @Column(name = "published_at")
+    private LocalDateTime publishedAt;
+
+    @Column(name = "completed_at")
+    private LocalDateTime completedAt;
+
+    @Column(name = "archived_at")
+    private LocalDateTime archivedAt;
+
+    @Column(columnDefinition = "TEXT")
+    private String cloneSourceExamId;
 
     @Column(columnDefinition = "TEXT") private String mcqQuestionIds;
     @Column(columnDefinition = "TEXT") private String codingQuestionIds;
@@ -42,9 +61,10 @@ public class Exam {
     private int randomizeMcqCount;
     private int randomizeCodingCount;
 
-    @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "created_by") private User createdBy;
+    @OneToMany(mappedBy = "exam", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ExamSection> sections = new ArrayList<>();
 
-    // --- Approval workflow ---
+    @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "created_by") private User createdBy;
     @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "reviewed_by") private User reviewedBy;
     private LocalDateTime approvedAt;
     @Column(columnDefinition = "TEXT") private String rejectReason;
@@ -77,6 +97,14 @@ public class Exam {
         public Builder webcamEnabled(boolean b) { e.webcamEnabled = b; return this; }
         public Builder maxTabSwitches(int n) { e.maxTabSwitches = n; return this; }
         public Builder lateJoinCapEnabled(boolean b) { e.lateJoinCapEnabled = b; return this; }
+        public Builder negativeMarking(boolean b) { e.negativeMarking = b; return this; }
+        public Builder negativeMarkPercent(double d) { e.negativeMarkPercent = d; return this; }
+        public Builder passingMarks(double d) { e.passingMarks = d; return this; }
+        public Builder scheduledAt(LocalDateTime t) { e.scheduledAt = t; return this; }
+        public Builder publishedAt(LocalDateTime t) { e.publishedAt = t; return this; }
+        public Builder completedAt(LocalDateTime t) { e.completedAt = t; return this; }
+        public Builder archivedAt(LocalDateTime t) { e.archivedAt = t; return this; }
+        public Builder cloneSourceExamId(String s) { e.cloneSourceExamId = s; return this; }
         public Builder mcqQuestionIds(String s) { e.mcqQuestionIds = s; return this; }
         public Builder codingQuestionIds(String s) { e.codingQuestionIds = s; return this; }
         public Builder sqlQuestionIds(String s) { e.sqlQuestionIds = s; return this; }
@@ -121,6 +149,22 @@ public class Exam {
     public void setMaxTabSwitches(int maxTabSwitches) { this.maxTabSwitches = maxTabSwitches; }
     public boolean isLateJoinCapEnabled() { return lateJoinCapEnabled; }
     public void setLateJoinCapEnabled(boolean lateJoinCapEnabled) { this.lateJoinCapEnabled = lateJoinCapEnabled; }
+    public boolean isNegativeMarking() { return negativeMarking; }
+    public void setNegativeMarking(boolean negativeMarking) { this.negativeMarking = negativeMarking; }
+    public double getNegativeMarkPercent() { return negativeMarkPercent; }
+    public void setNegativeMarkPercent(double negativeMarkPercent) { this.negativeMarkPercent = negativeMarkPercent; }
+    public double getPassingMarks() { return passingMarks; }
+    public void setPassingMarks(double passingMarks) { this.passingMarks = passingMarks; }
+    public LocalDateTime getScheduledAt() { return scheduledAt; }
+    public void setScheduledAt(LocalDateTime scheduledAt) { this.scheduledAt = scheduledAt; }
+    public LocalDateTime getPublishedAt() { return publishedAt; }
+    public void setPublishedAt(LocalDateTime publishedAt) { this.publishedAt = publishedAt; }
+    public LocalDateTime getCompletedAt() { return completedAt; }
+    public void setCompletedAt(LocalDateTime completedAt) { this.completedAt = completedAt; }
+    public LocalDateTime getArchivedAt() { return archivedAt; }
+    public void setArchivedAt(LocalDateTime archivedAt) { this.archivedAt = archivedAt; }
+    public String getCloneSourceExamId() { return cloneSourceExamId; }
+    public void setCloneSourceExamId(String cloneSourceExamId) { this.cloneSourceExamId = cloneSourceExamId; }
     public String getMcqQuestionIds() { return mcqQuestionIds; }
     public void setMcqQuestionIds(String s) { this.mcqQuestionIds = s; }
     public String getCodingQuestionIds() { return codingQuestionIds; }
@@ -133,6 +177,7 @@ public class Exam {
     public void setRandomizeMcqCount(int n) { this.randomizeMcqCount = n; }
     public int getRandomizeCodingCount() { return randomizeCodingCount; }
     public void setRandomizeCodingCount(int n) { this.randomizeCodingCount = n; }
+    public List<ExamSection> getSections() { return sections; }
     public User getCreatedBy() { return createdBy; }
     public void setCreatedBy(User createdBy) { this.createdBy = createdBy; }
     public User getReviewedBy() { return reviewedBy; }
@@ -145,5 +190,5 @@ public class Exam {
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public List<ExamResult> getResults() { return results; }
 
-    public enum ExamStatus { DRAFT, PENDING_APPROVAL, ACTIVE, REJECTED, CLOSED }
+    public enum ExamStatus { DRAFT, PENDING_APPROVAL, APPROVED, REJECTED, PUBLISHED, LIVE, COMPLETED, ARCHIVED }
 }

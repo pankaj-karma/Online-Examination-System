@@ -97,7 +97,7 @@ function ExamAnalysisBody({ resultSummary, analysis }: { resultSummary: ExamResu
               {summary.isFinalExam && <Badge cls="b-red">🏁 Final Exam</Badge>}
             </div>
           </div>
-          <Badge cls={summary.passed ? 'b-green' : 'b-red'} className="text-[15px] px-4 py-1.75">
+          <Badge cls={summary.passed ? 'b-green' : 'b-red'} className="text-[15px] px-4 py-1.75 text-foreground">
             {summary.passed ? '✅ PASSED' : '❌ FAILED'}
           </Badge>
         </div>
@@ -118,7 +118,7 @@ function ExamAnalysisBody({ resultSummary, analysis }: { resultSummary: ExamResu
             <Tile icon="🎓" label="Grade" value={overall.grade} color={gradeColor(overall.grade)} />
             <Tile icon="🏅" label="Rank" value={`#${overall.rank}`} sub={`of ${overall.totalStudents}`} color="var(--ac2)" />
             <Tile icon="📈" label="Percentile" value={`${overall.percentile}th`} color="var(--ac)" />
-            <Tile icon="🎯" label="Accuracy" value={`${overall.accuracyPct}%`} color="var(--ac3)" />
+            <Tile icon="🎯" label="MCQ Accuracy" value={`${overall.accuracyPct}%`} color="var(--ac3)" />
             <Tile icon="✅" label="Correct" value={overall.correct} color="#10d9a0" />
             <Tile icon="❌" label="Wrong" value={overall.wrong} color="#f94560" />
             <Tile icon="⏭" label="Skipped" value={overall.skipped} color="#f59e0b" />
@@ -133,7 +133,7 @@ function ExamAnalysisBody({ resultSummary, analysis }: { resultSummary: ExamResu
       {/* ── 3. Subject-wise ─────────────────────────────── */}
       {subjects.length > 0 && (
         <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card text-foreground">
-          <SH title="📚 Subject-wise Analysis" />
+          <SH title="📚 Subject-wise MCQ Analysis" />
           <div className="flex gap-1.75 flex-wrap mb-3.25">
             {subjects.map((s, i) => (
               <button key={s.subject} className={`px-3.25 py-1.75 border-none rounded-lg cursor-pointer font-sans text-[12px] font-semibold bg-transparent text-muted transition-all${subjTab === i ? ' bg-(image:--grad) text-white' : ''}`} onClick={() => setSubjTab(i)}>{s.subject}</button>
@@ -200,7 +200,7 @@ function ExamAnalysisBody({ resultSummary, analysis }: { resultSummary: ExamResu
           <Tile icon="⏰" label="Allowed" value={fmtTime(time.allowedSeconds)} color="var(--ac)" />
           <Tile icon="✅" label="Used" value={fmtTime(time.usedSeconds)} color="var(--ac3)" />
           <Tile icon="💨" label="Saved" value={fmtTime(time.savedSeconds)} color="var(--ac2)" />
-          <Tile icon="📐" label="Avg/Q" value={fmtTime(time.avgPerQuestionSeconds)} color="var(--warn)" />
+          <Tile icon="📐" label="Avg/Question" value={fmtTime(time.avgPerQuestionSeconds)} color="var(--warn)" />
         </div>
         {time.perQuestion.length > 0 ? (
           <>

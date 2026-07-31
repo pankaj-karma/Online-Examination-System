@@ -19,7 +19,6 @@ import com.testnexus.websocket.ExamTimerStore;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.persistence.EntityNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.access.AccessDeniedException;
@@ -62,6 +61,8 @@ public class ExamService {
                 .showResult(req.isShowResult()).showCertificate(req.isShowCertificate()).isFinalExam(req.isFinalExam())
                 .randomizeQ(req.isRandomizeQ()).randomizeOpts(req.isRandomizeOpts())
                 .webcamEnabled(req.isWebcamEnabled()).maxTabSwitches(req.getMaxTabSwitches()).lateJoinCapEnabled(req.isLateJoinCapEnabled())
+                .negativeMarking(req.isNegativeMarking()).negativeMarkPercent(req.getNegativeMarkPercent()).passingMarks(req.getPassingMarks())
+                .scheduledAt(req.getScheduledAt())
                 .mcqQuestionIds(toJson(req.getMcqQuestionIds())).codingQuestionIds(toJson(req.getCodingQuestionIds()))
                 .sqlQuestionIds(toJson(req.getSqlQuestionIds())).webDevQuestionIds(toJson(req.getWebDevQuestionIds()))
                 .randomizeMcqCount(req.getRandomizeMcqCount()).randomizeCodingCount(req.getRandomizeCodingCount())
@@ -82,6 +83,8 @@ public class ExamService {
         exam.setShowResult(req.isShowResult()); exam.setShowCertificate(req.isShowCertificate()); exam.setFinalExam(req.isFinalExam());
         exam.setRandomizeQ(req.isRandomizeQ()); exam.setRandomizeOpts(req.isRandomizeOpts());
         exam.setWebcamEnabled(req.isWebcamEnabled()); exam.setMaxTabSwitches(req.getMaxTabSwitches()); exam.setLateJoinCapEnabled(req.isLateJoinCapEnabled());
+        exam.setNegativeMarking(req.isNegativeMarking()); exam.setNegativeMarkPercent(req.getNegativeMarkPercent()); exam.setPassingMarks(req.getPassingMarks());
+        exam.setScheduledAt(req.getScheduledAt());
         exam.setMcqQuestionIds(toJson(req.getMcqQuestionIds())); exam.setCodingQuestionIds(toJson(req.getCodingQuestionIds()));
         exam.setSqlQuestionIds(toJson(req.getSqlQuestionIds())); exam.setWebDevQuestionIds(toJson(req.getWebDevQuestionIds()));
         exam.setRandomizeMcqCount(req.getRandomizeMcqCount()); exam.setRandomizeCodingCount(req.getRandomizeCodingCount());
@@ -106,11 +109,11 @@ public class ExamService {
         Exam exam = findOrThrow(id);
         if (exam.getStatus() != ExamStatus.PENDING_APPROVAL)
             throw new IllegalStateException("Only exams pending approval can be approved");
-        exam.setStatus(ExamStatus.ACTIVE);
+        exam.setStatus(ExamStatus.PUBLISHED);
         exam.setReviewedBy(reviewer);
         exam.setApprovedAt(LocalDateTime.now());
         exam.setRejectReason(null);
-        auditLogService.log(reviewer, "APPROVE", "Exam", exam.getId(), "PENDING_APPROVAL", "ACTIVE");
+        auditLogService.log(reviewer, "APPROVE", "Exam", exam.getId(), "PENDING_APPROVAL", "PUBLISHED");
         return toResponse(examRepository.save(exam), null);
     }
 
@@ -151,7 +154,7 @@ public class ExamService {
     public ExamDto.Response appendMcqQuestions(Long id, List<Long> newQuestionIds, User actor) {
         Exam e = findOrThrow(id);
         assertOwnerOrSuperAdmin(e, actor);
-        if (e.getStatus() == ExamStatus.CLOSED) throw new IllegalStateException("Cannot add questions to a closed exam");
+        if (e.getStatus() == ExamStatus.COMPLETED) throw new IllegalStateException("Cannot add questions to a completed exam");
         List<Long> current = new ArrayList<>(parseIds(e.getMcqQuestionIds()));
         for (Long qid : newQuestionIds) if (!current.contains(qid)) current.add(qid);
         e.setMcqQuestionIds(toJson(current));
@@ -192,7 +195,13 @@ public class ExamService {
     }
 
     public List<ExamDto.Response> getActiveForStudent() {
-        return examRepository.findByStatus(ExamStatus.ACTIVE).stream().map(e -> toResponse(e, null)).toList();
+        LocalDateTime now = LocalDateTime.now();
+        return examRepository.findAll().stream()
+                .filter(e -> e.getStatus() == ExamStatus.PUBLISHED)
+                .filter(e -> e.getStartTime() != null && !now.isBefore(e.getStartTime()))
+                .filter(e -> e.getEndTime() != null && !now.isAfter(e.getEndTime()))
+                .map(e -> toResponse(e, null))
+                .toList();
     }
 
     public ExamDto.Response getById(Long id, Long studentIdOrNull) { return toResponse(findOrThrow(id), studentIdOrNull); }
@@ -201,15 +210,18 @@ public class ExamService {
     // student's randomized question/option order applied.
     @Transactional
     public ExamDto.StartResponse startAttempt(Long examId, User student) {
+        LocalDateTime now = LocalDateTime.now();
         Exam exam = findOrThrow(examId);
-        if (exam.getStatus() != ExamStatus.ACTIVE) throw new IllegalStateException("This exam is not currently active");
+        if (exam.getStatus() != ExamStatus.PUBLISHED) throw new IllegalStateException("This exam is not currently active");
+        if (exam.getStartTime() == null || exam.getEndTime() == null || now.isBefore(exam.getStartTime()) || now.isAfter(exam.getEndTime())) {
+            throw new IllegalStateException("This exam is not currently active");
+        }
         if (examResultRepository.existsByExamIdAndStudentId(examId, student.getId()))
             throw new IllegalStateException("You have already submitted this exam");
 
         boolean lateJoin = false;
         int minutes = exam.getDuration();
         if (!examTimerStore.hasSession(examId, student.getId())) {
-            LocalDateTime now = LocalDateTime.now();
             if (exam.isLateJoinCapEnabled() && exam.getEndTime() != null && now.isAfter(exam.getStartTime() != null ? exam.getStartTime() : now)) {
                 long minutesLeft = ChronoUnit.MINUTES.between(now, exam.getEndTime());
                 if (minutesLeft < minutes) { minutes = (int) Math.max(0, minutesLeft); lateJoin = true; }
@@ -294,6 +306,9 @@ public class ExamService {
                 .status(exam.getStatus().name()).showResult(exam.isShowResult()).showCertificate(exam.isShowCertificate()).isFinalExam(exam.isFinalExam())
                 .randomizeQ(exam.isRandomizeQ()).randomizeOpts(exam.isRandomizeOpts())
                 .webcamEnabled(exam.isWebcamEnabled()).maxTabSwitches(exam.getMaxTabSwitches()).lateJoinCapEnabled(exam.isLateJoinCapEnabled())
+                .negativeMarking(exam.isNegativeMarking()).negativeMarkPercent(exam.getNegativeMarkPercent()).passingMarks(exam.getPassingMarks())
+                .scheduledAt(exam.getScheduledAt()).publishedAt(exam.getPublishedAt()).completedAt(exam.getCompletedAt()).archivedAt(exam.getArchivedAt())
+                .cloneSourceExamId(exam.getCloneSourceExamId())
                 .mcqQ(mcqQ).codingP(codingP).sqlP(sqlP).webP(webP)
                 .totalStudents(exam.getResults().size())
                 .createdById(exam.getCreatedBy() != null ? exam.getCreatedBy().getId() : null)
@@ -315,7 +330,8 @@ public class ExamService {
         }
         List<Question> questions = ids.stream().flatMap(id -> questionRepository.findById(id).stream()).toList();
         return questions.stream().map(q -> {
-            QuestionDto.Response r = questionService.toResponse(q);
+            QuestionDto.Response r = forStudent ? questionService.toStudentResponse(q) : questionService.toResponseWithDetails(q);
+            
             if (forStudent && exam.isRandomizeOpts() && q.getType() == Question.QuestionType.MCQ && r.getOptions() != null && r.getOptions().isArray()) {
                 r.setOptions(shuffleOptions(studentId, q.getId(), r.getOptions()));
             }
@@ -331,8 +347,9 @@ public class ExamService {
         return arr;
     }
 
+
     private Exam findOrThrow(Long id) {
-        return examRepository.findById(id).orElseThrow(() -> new EntityNotFoundException("Exam not found: " + id));
+        return examRepository.findById(id).orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("Exam not found: " + id));
     }
 
     private List<Long> parseIds(String json) {

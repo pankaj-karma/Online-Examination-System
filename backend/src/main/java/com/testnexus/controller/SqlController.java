@@ -1,7 +1,9 @@
 package com.testnexus.controller;
 
 import com.testnexus.entity.Question;
+import com.testnexus.entity.SqlMetadata;
 import com.testnexus.repository.QuestionRepository;
+import com.testnexus.repository.SqlMetadataRepository;
 import com.testnexus.service.SqlSandboxService;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.http.ResponseEntity;
@@ -16,10 +18,13 @@ import java.util.Map;
 public class SqlController {
     private final SqlSandboxService sqlSandboxService;
     private final QuestionRepository questionRepository;
+    private final SqlMetadataRepository sqlMetadataRepository;
 
-    public SqlController(SqlSandboxService sqlSandboxService, QuestionRepository questionRepository) {
+    public SqlController(SqlSandboxService sqlSandboxService, QuestionRepository questionRepository,
+                             SqlMetadataRepository sqlMetadataRepository) {
         this.sqlSandboxService = sqlSandboxService;
         this.questionRepository = questionRepository;
+        this.sqlMetadataRepository = sqlMetadataRepository;
     }
 
     @PostMapping("/run")
@@ -31,7 +36,9 @@ public class SqlController {
 
         Question question = questionRepository.findById(Long.valueOf(qIdRaw.toString()))
                 .orElseThrow(() -> new EntityNotFoundException("Question not found: " + qIdRaw));
-        SqlSandboxService.SqlResult result = sqlSandboxService.run(question.getSeedDataSql(), query);
+        SqlMetadata sqlMeta = sqlMetadataRepository.findByQuestionId(question.getId()).orElse(null);
+        String seedDataSql = sqlMeta != null ? sqlMeta.getSeedDataSql() : null;
+        SqlSandboxService.SqlResult result = sqlSandboxService.run(seedDataSql, query);
         return ResponseEntity.ok(Map.of("rows", result.rows(), "error", result.error() == null ? "" : result.error()));
     }
 }

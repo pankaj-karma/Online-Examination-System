@@ -5,7 +5,7 @@
  */
 
 export type BackendQuestionType = 'MCQ' | 'CODING' | 'SQL' | 'WEBDEV';
-export type BackendExamStatus = 'DRAFT' | 'PENDING_APPROVAL' | 'ACTIVE' | 'REJECTED' | 'CLOSED';
+export type BackendExamStatus = 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | 'PUBLISHED' | 'LIVE' | 'COMPLETED' | 'ARCHIVED';
 
 /** One wide shape covering all four question types — the backend nulls out whichever fields don't apply. */
 export interface QuestionDto {
@@ -53,6 +53,14 @@ export interface ExamDto {
   webcamEnabled: boolean;
   maxTabSwitches: number;
   lateJoinCapEnabled?: boolean;
+  negativeMarking?: boolean;
+  negativeMarkPercent?: number;
+  passingMarks?: number;
+  scheduledAt?: string | null;
+  publishedAt?: string | null;
+  completedAt?: string | null;
+  archivedAt?: string | null;
+  cloneSourceExamId?: string | null;
   randomizeMcqCount?: number;
   randomizeCodingCount?: number;
   mcqQ?: QuestionDto[];

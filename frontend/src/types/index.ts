@@ -106,6 +106,8 @@ export interface ExamFormState {
   title: string; mode: ExamMode; duration: number; date: string; startTime: string; endTime: string;
   instructions: string; showResult: boolean; isFinalExam: boolean; webcamEnabled: boolean; maxTabSwitches: number;
   randomizeQ: boolean; randomizeOpts: boolean;
+  negativeMarking?: boolean; negativeMarkPercent?: number; passingMarks?: number;
+  scheduledAt?: string;
   mcqIds: number[]; codingIds: number[]; sqlIds: number[]; webIds: number[];
 }
 
@@ -129,6 +131,14 @@ export interface Exam {
   randomizeOpts: boolean;
   randomizeMcqCount?: number;
   randomizeCodingCount?: number;
+  negativeMarking?: boolean;
+  negativeMarkPercent?: number;
+  passingMarks?: number;
+  scheduledAt?: string | null;
+  publishedAt?: string | null;
+  completedAt?: string | null;
+  archivedAt?: string | null;
+  cloneSourceExamId?: string | null;
   rejectReason?: string | null;
   /** Not a stored backend field — kept optional for ExamApprovals.jsx compatibility. */
   instructions?: string;
@@ -214,6 +224,7 @@ export interface ExamResultSummary {
   certIssuedDate?: string | null;
   studentId: number;
   studentName: string;
+  submittedAt?: string | null;
   /** Only populated when the backend includes a snapshot (see mappers.ts). */
   mcqAnswers: Record<string, number>;
   reviews: string[];
@@ -222,6 +233,14 @@ export interface ExamResultSummary {
   codingP: never[];
   sqlP: never[];
   webP: never[];
+}
+
+export interface QuestionAnalytics {
+  questionId: number;
+  correct: number;
+  wrong: number;
+  skipped: number;
+  percentage: number;
 }
 
 export interface ExamAnalytics {
@@ -263,6 +282,7 @@ export interface FullExamAnalytics {
   averageTabSwitches: number; suspiciousSubmissions: number;
   totalTabSwitchEvents: number; totalFaceViolations: number;
   studentResults: StudentResultRow[];
+  questionAnalytics: QuestionAnalytics[];
 }
 
 // ── Full "My Analysis" breakdown (GET /results/{id}/analysis) ──────────────

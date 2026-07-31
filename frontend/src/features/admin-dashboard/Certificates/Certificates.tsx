@@ -68,9 +68,11 @@ export default function Certificates() {
   if (previewUrl) {
     return (
       <div>
-        <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed mb-4" onClick={closePreview}>← Back to Certificates</button>
-        <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card p-0 overflow-hidden">
-          <div className="px-4 py-2.5 border-b border-line font-semibold text-[13px]">{previewFor}'s Certificate</div>
+        <div className="mb-3.5 flex items-center justify-between gap-2.5 flex-wrap">
+          <div className="px-4 py-2.5 font-semibold text-[13px] text-foreground">{previewFor}'s Certificate</div>
+          <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed mb-4" onClick={closePreview}>← Back to Certificates</button>
+        </div>
+        <div className="bg-surface border border-line rounded-2xl shadow-card overflow-hidden">
           <iframe title="Certificate preview" src={previewUrl} className="w-full h-[75vh] border-none" />
         </div>
       </div>
@@ -93,32 +95,36 @@ export default function Certificates() {
       ) : rows.length === 0 ? (
         <div className="text-center p-7.5 text-[13px] text-muted">No passing Final Exam submissions yet. Only exams marked as <strong>🏁 Final Exam</strong> are eligible for certificates.</div>
       ) : (
-        <div className="overflow-x-auto border border-line rounded-[10px]"><table className="w-full border-collapse"><thead><tr className="bg-surface-2">
-          <th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Student</th><th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Exam</th><th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Score</th><th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Grade</th><th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Date</th><th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Certificate</th>
-        </tr></thead>
-          <tbody>{rows.map(({ exam, r }) => (
-            <tr key={r.id} className="hover:bg-[rgba(43,127,184,.03)]">
-              <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground font-semibold">{r.studentName || 'Student'}</td>
-              <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">{exam.title} {exam.isFinalExam && <Badge cls="b-red">🏁 Final</Badge>}</td>
-              <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground font-bold text-accent">{r.pct}%</td>
-              <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground"><Badge cls="b-green">{r.grade}</Badge></td>
-              <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground text-xs text-muted">{r.date}</td>
-              <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">
-                {r.certificateIssued ? (
-                  <div className="flex gap-1.5 items-center">
-                    <Badge cls="b-yellow">🏆 Issued</Badge>
-                    <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={busyId === r.id} onClick={() => openPreview(r.id, r.studentName)}>{busyId === r.id ? '…' : 'View'}</button>
-                    <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={busyId === r.id} onClick={() => downloadCertificate(r.id, r.studentName)}>⬇</button>
-                  </div>
-                ) : (
-                  <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={busyId === r.id} onClick={() => issue(r.id)}>
-                    {busyId === r.id ? 'Issuing…' : '🏆 Issue Certificate'}
-                  </button>
-                )}
-              </td>
-            </tr>
-          ))}</tbody>
-        </table></div>
+        <div className="overflow-x-auto border border-line rounded-[10px]">
+          <table className="w-full border-collapse"><thead><tr className="bg-surface-2">
+            <th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Student</th><th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Exam</th><th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Score</th><th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Grade</th><th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Date</th><th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Certificate</th>
+          </tr>
+          </thead>
+            <tbody>{rows.map(({ exam, r }) => (
+              <tr key={r.id} className="hover:bg-[rgba(43,127,184,.03)]">
+                <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground font-semibold">{r.studentName || 'Student'}</td>
+                <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">{exam.title} {exam.isFinalExam && <Badge cls="b-red">🏁 Final</Badge>}</td>
+                <td className="px-3.5 py-2.5 text-[13px] border-t border-line font-bold text-accent">{r.pct}%</td>
+                <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground"><Badge cls="b-green">{r.grade}</Badge></td>
+                <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-xs text-muted">{r.date}</td>
+                <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">
+                  {r.certificateIssued ? (
+                    <div className="flex gap-1.5 items-center">
+                      <Badge cls="b-yellow">🏆 Issued</Badge>
+                      <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={busyId === r.id} onClick={() => openPreview(r.id, r.studentName)}>{busyId === r.id ? '…' : 'View'}</button>
+                      <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={busyId === r.id} onClick={() => downloadCertificate(r.id, r.studentName)}>⬇</button>
+                    </div>
+                  ) : (
+                    <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={busyId === r.id} onClick={() => issue(r.id)}>
+                      {busyId === r.id ? 'Issuing…' : '🏆 Issue Certificate'}
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../../context/AuthContext';
 import { byType } from '../../../utils/helpers';
 import { DiffBadge, Badge } from '../../../components/Badge/Badge';
 import Modal from '../../../components/Modal/Modal';
-import { addQuestion, updateQuestion, deleteQuestion } from '../../../services/questionService';
+import { addQuestion, updateQuestion, deleteQuestion, fetchQuestionById } from '../../../services/questionService';
 import type { Question, QuestionType, Difficulty, MCQQuestion, CodingQuestion, SqlQuestion, WebDevQuestion } from '../../../types';
 import type { Action } from '../../../store/reducer';
 
@@ -118,7 +118,7 @@ export default function QuestionBank() {
           </table></div>
       </div>
       {modal && modal.startsWith('add-') && <QuestionModal dispatch={dispatch} type={modal} />}
-      {modal && modal.startsWith('edit-') && <EditQuestionModal dispatch={dispatch} modal={modal} allQ={allQ} />}
+      {modal && modal.startsWith('edit-') && <EditQuestionModal dispatch={dispatch} modal={modal} />}
 
       {deleteQuestionId !== null && (
         <div className="fixed inset-0 bg-[rgba(22,58,94,.32)] backdrop-blur-[5px] z-500 flex items-center justify-center p-4.5">
@@ -580,12 +580,27 @@ function QuestionModal({ dispatch, type }: { dispatch: Dispatch; type: string })
   );
 }
 
-function EditQuestionModal({ dispatch, modal, allQ }: { dispatch: Dispatch; modal: string; allQ: Question[] }) {
+function EditQuestionModal({ dispatch, modal }: { dispatch: Dispatch; modal: string }) {
   // modal format: "edit-mcq-<id>", "edit-coding-<id>", etc.
   const parts = modal.split('-');
   const qType = parts[1]; // mcq, coding, sql, webdev
   const qId = parts.slice(2).join('-'); // rest is the id
-  const orig = allQ.find(q => String(q.id) === String(qId));
+  const [orig, setOrig] = useState<Question | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setFetchError('');
+    fetchQuestionById(Number(qId))
+      .then(q => { if (!cancelled) { setOrig(q); setLoading(false); } })
+      .catch(err => { if (!cancelled) { setFetchError('Could not load question details.'); setLoading(false); } });
+    return () => { cancelled = true; };
+  }, [qId]);
+
+  if (loading) return null;
+  if (fetchError) return <div className="text-danger text-xs p-3">{fetchError}</div>;
   if (!orig) return null;
   const close = () => dispatch({ type: 'SET', payload: { modal: null } });
 
@@ -800,7 +815,7 @@ function EditSQL({ orig, dispatch }: { orig: SqlQuestion; dispatch: Dispatch }) 
     if (error) return setErr(error);
     error = validateTableName(f.tname);
     if (error)
-    return setErr(error);
+      return setErr(error);
     if (isBlank(f.tname))
       return setErr("Table name is required.");
     error = validateSchemaColumns(f.tcols);

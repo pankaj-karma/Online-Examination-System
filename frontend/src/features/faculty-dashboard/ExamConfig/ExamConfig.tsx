@@ -36,7 +36,7 @@ export default function ExamConfig() {
   const [busyId, setBusyId] = useState<number | null>(null); // per-row action in flight (close/open/delete/toggle)
   const [confirmAction, setConfirmAction] = useState<{ examId: number; type: "close" | "open"; } | null>(null);
 
-  const blankForm: ExamFormState = { title: '', mode: 'both', duration: 75, date: '', startTime: '', endTime: '', instructions: '', showResult: true, isFinalExam: false, webcamEnabled: true, maxTabSwitches: 5, randomizeQ: false, randomizeOpts: false, mcqIds: [], codingIds: [], sqlIds: [], webIds: [] };
+  const blankForm: ExamFormState = { title: '', mode: 'both', duration: 75, date: '', startTime: '', endTime: '', instructions: '', showResult: true, isFinalExam: false, webcamEnabled: true, maxTabSwitches: 5, randomizeQ: false, randomizeOpts: false, negativeMarking: false, negativeMarkPercent: 0, passingMarks: 0, mcqIds: [], codingIds: [], sqlIds: [], webIds: [] };
 
   const replaceExam = (updated: Exam) => dispatch({ type: 'SET', payload: { exams: exams.map(e => e.id === updated.id ? updated : e) } });
 
@@ -60,10 +60,9 @@ export default function ExamConfig() {
           title: e.title, mode: e.mode, duration: e.duration, date: e.date || '',
           startTime: formatTime(e.startTime),
           endTime: formatTime(e.endTime),
-          // startTime: e.startTime ? new Date(e.startTime).toISOString().substring(11, 16) : '',
-          // endTime: e.endTime ? new Date(e.endTime).toISOString().substring(11, 16) : '',
           instructions: e.instructions || '', showResult: e.showResult !== false, isFinalExam: !!e.isFinalExam,
           webcamEnabled: e.webcamEnabled !== false, maxTabSwitches: e.maxTabSwitches ?? 5, randomizeQ: !!e.randomizeQ, randomizeOpts: !!e.randomizeOpts,
+          negativeMarking: e.negativeMarking, negativeMarkPercent: e.negativeMarkPercent, passingMarks: e.passingMarks,
           mcqIds: (e.mcqQ || []).map(q => q.id), codingIds: (e.codingP || []).map(q => q.id),
           sqlIds: (e.sqlP || []).map(q => q.id), webIds: (e.webP || []).map(q => q.id),
         } satisfies ExamFormState,
@@ -78,6 +77,7 @@ export default function ExamConfig() {
       endTime: f.date && f.endTime ? `${f.date}T${f.endTime}:00` : null,
       showResult: f.showResult !== false, isFinalExam: !!f.isFinalExam,
       webcamEnabled: f.webcamEnabled !== false, maxTabSwitches: f.maxTabSwitches || 5, randomizeQ: !!f.randomizeQ, randomizeOpts: !!f.randomizeOpts,
+      negativeMarking: !!f.negativeMarking, negativeMarkPercent: f.negativeMarkPercent ?? 0, passingMarks: f.passingMarks ?? 0,
       mcqQ: mcqQ.filter(q => (f.mcqIds || []).includes(q.id)),
       codingP: codingQ.filter(q => (f.codingIds || []).includes(q.id)),
       sqlP: sqlQ.filter(q => (f.sqlIds || []).includes(q.id)),
@@ -264,7 +264,7 @@ export default function ExamConfig() {
                 return (
                   <tr key={e.id} className="hover:bg-[rgba(43,127,184,.03)]">
                     <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground font-semibold">{e.title}{e.isFinalExam && <Badge cls="b-red" style={{ marginLeft: 6 }}>🏁 Final</Badge>}</td>
-                    <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground"><Badge cls="b-purple">{e.mode}</Badge></td>
+                    <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground"><Badge cls="b-purple">{e.mode.toUpperCase()}</Badge></td>
                     <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">{e.duration}m</td>
                     <td className="px-3.5 py-2.5 border-t border-line text-[11px] text-muted font-mono">
                       {e.startTime && e.endTime ? (
@@ -397,7 +397,7 @@ export default function ExamConfig() {
       )}
 
       {modal === 'create-exam' && examForm && (
-        <Modal title={modal === "create-exam" ? "📝 Create New Exam" : "✏️ Edit Exam"} onClose={() => dispatch({ type: 'SET', payload: { modal: null } })} width={560}>
+        <Modal title={editExamId ? "✏️ Edit Exam" : "📝 Create New Exam"} onClose={() => dispatch({ type: 'SET', payload: { modal: null } })} width={560}>
           <div className="mb-3.5"><label className="block text-[11.5px] text-muted mb-1.5 font-semibold tracking-[.2px]">Exam Title</label><input className="w-full bg-surface-2 border border-line-strong rounded-[10px] px-3.5 py-2.5 text-foreground font-sans text-[13px] outline-none transition-all duration-200 placeholder:text-faint focus:border-primary focus:bg-surface focus:ring-[3px] focus:ring-[rgba(43,127,184,.12)]" value={examForm.title || ''} onChange={e => setForm({ title: e.target.value })} placeholder="Mid-Semester CS Exam" /></div>
           <div className="mb-3.5"><label className="block text-[11.5px] text-muted mb-1.5 font-semibold tracking-[.2px]">Exam Mode</label>
             <div className="grid grid-cols-3 gap-2.5 mt-1.25">{MODES.map(m => (
@@ -628,7 +628,7 @@ function BulkUploadModal({ exam, onSaved, onClose }: { exam: Exam | undefined; o
             </div>
           )}
           {result.added > 0 ? (
-            <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 w-full justify-center disabled:opacity-45 disabled:cursor-not-allowed" disabled={busy} onClick={apply}>
+            <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 w-full justify-center cursor-pointer px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={busy} onClick={apply}>
               {busy ? 'Saving…' : `Add ${result.added} question${result.added !== 1 ? 's' : ''} to "${exam.title}"`}
             </button>
           ) : (

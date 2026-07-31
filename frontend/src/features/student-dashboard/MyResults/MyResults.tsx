@@ -15,7 +15,7 @@ function ScoreBar({ label, correct, total, color }: { label: string; correct: nu
     <div className="mb-2">
       <div className="flex justify-between text-xs mb-0.75">
         <span className="text-muted">{label}</span>
-        <span className="font-bold">{correct}/{total} <span className="text-muted font-normal">({pct}%)</span></span>
+        <span className="font-bold text-muted">{correct}/{total} <span className="text-foreground font-normal">({pct}%)</span></span>
       </div>
       <div className="bg-surface-2 rounded-full h-1.5 overflow-hidden">
         <div style={{ width: `${pct}%`, height: '100%', background: color, borderRadius: 99, transition: 'width 0.6s ease' }} />
@@ -81,7 +81,7 @@ function ExamAnalysisPanel({ r, analysis, loading, loadErr, dispatch }: {
       {/* Certificate — final exams only */}
       {r.isFinalExam && r.pass && r.certificateIssued && (
         <div className="mb-3 flex gap-2 items-center bg-[rgba(245,158,11,0.08)] border border-[rgba(245,158,11,0.25)] rounded-lg px-3 py-2.5">
-          <span className="text-[12.5px]">🏆 Certificate issued{r.certId ? ` (${r.certId})` : ''}</span>
+          <span className="text-[12.5px] text-foreground">🏆 Certificate issued{r.certId ? ` (${r.certId})` : ''}</span>
           <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 disabled:opacity-45 disabled:cursor-not-allowed px-3 py-1.5 text-[11.5px] rounded-lg text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 ml-auto" onClick={async () => {
             try { window.open(await previewCertificateUrl(r.id), '_blank'); }
             catch (err) { alert(getErrorMessage(err, 'Could not load your certificate.')); }

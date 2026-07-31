@@ -35,44 +35,51 @@ export function useWebcam(examId: number | null | undefined, onViolation?: (kind
   useEffect(() => {
     if (examId == null) {
       setCamOk(false);
-      setFaceStatus('ok');
+      setFaceStatus("ok");
       return;
     }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      console.warn('[WebcamMonitor] mediaDevices not available. Ensure the page is served over HTTPS or localhost.');
       setCamOk(false);
       return;
     }
     let cancelled = false;
-    navigator.mediaDevices.getUserMedia({ video: { width: 280, height: 210 } })
-      .then(async stream => {
-        if (cancelled) { stream.getTracks().forEach(t => t.stop()); return; }
-        while (!videoRef.current) {
-          await new Promise(r => setTimeout(r, 20));
-          if (cancelled) { stream.getTracks().forEach(t => t.stop()); return; }
-        }
-        streamRef.current = stream;
-        videoRef.current.srcObject = stream;
+    navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+      audio: false
+    }).then(async (stream) => {
+      if (cancelled) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      if (!videoRef.current) {
+        stream.getTracks().forEach(t => t.stop());
+        return;
+      }
+      streamRef.current = stream;
+      videoRef.current.srcObject = stream;
+      try {
+        await videoRef.current.play();
         setCamOk(true);
-      })
-      .catch((err: DOMException) => {
-        if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-          console.warn('[WebcamMonitor] Camera permission denied by user.');
-        } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
-          console.warn('[WebcamMonitor] No camera device found.');
-        } else {
-          console.warn('[WebcamMonitor] Camera error:', err.name, err.message);
-        }
+      } catch (e) {
+        console.error("video.play() failed", e);
+      }
+    })
+      .catch((err) => {
+        console.error("getUserMedia failed", err);
         setCamOk(false);
       });
     return () => {
       cancelled = true;
       if (streamRef.current) {
-        streamRef.current.getTracks().forEach(t => t.stop());
+        streamRef.current.getTracks().forEach((t) => t.stop());
         streamRef.current = null;
       }
-      if (videoRef.current) videoRef.current.srcObject = null;
-      if (itvRef.current) clearInterval(itvRef.current);
+      if (videoRef.current) {
+        videoRef.current.srcObject = null;
+      }
+      if (itvRef.current) {
+        clearInterval(itvRef.current);
+      }
     };
   }, [examId]);
 
@@ -81,13 +88,35 @@ export function useWebcam(examId: number | null | undefined, onViolation?: (kind
 
     const drawBox = (status: UiFaceStatus) => {
       if (!canvasRef.current || !videoRef.current) return;
-      const ctx = canvasRef.current.getContext('2d');
+      const canvas = canvasRef.current;
+      const video = videoRef.current;
+      const ctx = canvas.getContext("2d");
       if (!ctx) return;
-      canvasRef.current.width = videoRef.current.videoWidth || 280;
-      canvasRef.current.height = videoRef.current.videoHeight || 210;
-      ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
-      if (status === 'ok') { ctx.strokeStyle = '#10d9a0'; ctx.lineWidth = 2.5; ctx.strokeRect(50, 15, 110, 140); }
-      else if (status === 'multiple') { ctx.strokeStyle = '#f94560'; ctx.lineWidth = 2.5; ctx.strokeRect(50, 15, 110, 140); ctx.strokeRect(165, 20, 95, 130); }
+      canvas.width = video.videoWidth || 640;
+      canvas.height = video.videoHeight || 480;
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      const boxW = w * 0.36;
+      const boxH = h * 0.62;
+      const x = (w - boxW) / 2;
+      const y = (h - boxH) / 2;
+      ctx.lineWidth = 3;
+      switch (status) {
+        case "ok":
+          ctx.strokeStyle = "#10d9a0";
+          ctx.strokeRect(x, y, boxW, boxH);
+          break;
+        case "no_face":
+          ctx.strokeStyle = "#f5b041";
+          ctx.strokeRect(x, y, boxW, boxH);
+          break;
+        case "multiple":
+          ctx.strokeStyle = "#f94560";
+          ctx.strokeRect(x - 55, y, boxW, boxH);
+          ctx.strokeRect(x + 55, y, boxW, boxH);
+          break;
+      }
     };
 
     const captureAndCheck = async () => {
@@ -105,9 +134,7 @@ export function useWebcam(examId: number | null | undefined, onViolation?: (kind
       checkingRef.current = true;
       try {
         const { faceStatus: real } = await uploadSnapshot(examId, dataUrl);
-        setFaceStatus('ok');
-        // Normalize backend's multi_face label to match UI copy.
-        const normalized: UiFaceStatus = (real as FaceStatus) === 'multi_face' ? 'multiple' : (real as UiFaceStatus);
+        const normalized: UiFaceStatus = (real as FaceStatus) === "multi_face" ? "multiple" : (real as UiFaceStatus);
         setFaceStatus(normalized);
         drawBox(normalized);
         if (normalized === 'no_face') setViolations(v => { onViolation?.('noFace'); return { ...v, noFace: v.noFace + 1 }; });
@@ -120,9 +147,9 @@ export function useWebcam(examId: number | null | undefined, onViolation?: (kind
       }
     };
 
-    // Poll every 10s — each check is a real round trip + server-side face detection.
+    // Poll every 5s — each check is a real round trip + server-side face detection.
     captureAndCheck();
-    itvRef.current = setInterval(captureAndCheck, 10000);
+    itvRef.current = setInterval(captureAndCheck, 5000);
     return () => { if (itvRef.current) clearInterval(itvRef.current); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [camOk, examId]);

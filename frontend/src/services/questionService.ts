@@ -21,6 +21,9 @@ export const fetchQuestions = async (filter: FetchQuestionsFilter = {}): Promise
   return (await apiGet<QuestionDto[]>(`/questions${qs}`)).map(mapQuestionFromBackend);
 };
 
+export const fetchQuestionById = async (id: number): Promise<Question> =>
+  mapQuestionFromBackend(await apiGet<QuestionDto>(`/questions/${id}`));
+
 export const addQuestion = async (question: Partial<Question> & { type: QuestionType }): Promise<ApiResult<{ question: Question }>> => {
   try { return { success: true, question: mapQuestionFromBackend(await apiPost<QuestionDto>('/questions', mapQuestionToBackend(question as Question))) }; }
   catch (err) { return { success: false, error: getErrorMessage(err) }; }

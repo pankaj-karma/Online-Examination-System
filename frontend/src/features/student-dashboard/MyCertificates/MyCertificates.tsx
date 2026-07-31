@@ -37,8 +37,8 @@ export default function MyCertificates() {
         <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 disabled:opacity-45 disabled:cursor-not-allowed px-3 py-1.5 text-[11.5px] rounded-lg bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary mb-4" onClick={closePreview}>
           ← Back to My Certificates
         </button>
-        <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card p-0 overflow-hidden">
-          <div className="px-4 py-2.5 border-b border-line font-semibold text-[13px]">{previewFor}</div>
+        <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card overflow-hidden">
+          <div className="px-4 py-2.5 border-b border-line font-semibold text-[13px] text-foreground">{previewFor}</div>
           <iframe title="Certificate preview" src={previewUrl} className="w-full h-[75vh] border-none" />
         </div>
       </div>
@@ -47,7 +47,7 @@ export default function MyCertificates() {
 
   if (issued.length === 0 && pending.length === 0) {
     return (
-      <div className="text-center px-5 py-[60px] text-muted">
+      <div className="text-center px-5 py-15 text-muted">
         <div className="text-[44px] mb-3">🏆</div>
         <div className="font-display text-[17px] text-foreground mb-1.5">No Certificates Yet</div>
         <div className="text-[13px]">Pass a <strong>Final Exam</strong> and the Head Admin will issue your certificate here. Unit exams do not generate certificates.</div>
@@ -58,7 +58,7 @@ export default function MyCertificates() {
   return (
     <div>
       {issued.length > 0 && (
-        <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card mb-3.5">
+        <div className="bg-surface border border-line rounded-2xl p-5 shadow-card mb-3.5">
           <div className="flex items-center justify-between mb-4">
             <div>
               <div className="font-display text-[15px] font-bold text-secondary">🏆 Issued Certificates</div>
@@ -68,9 +68,9 @@ export default function MyCertificates() {
           </div>
           <div className="flex flex-col gap-2.5 mt-1">
             {issued.map(r => (
-              <div key={r.id} className="flex items-center justify-between px-[14px] py-3 bg-surface-2 rounded-[10px] border border-[rgba(245,158,11,0.25)]">
+              <div key={r.id} className="flex items-center justify-between px-3.5 py-3 bg-surface-2 rounded-[10px] border border-[rgba(245,158,11,0.25)]">
                 <div>
-                  <div className="font-bold text-sm mb-[3px]">
+                  <div className="font-bold text-sm mb-0.75 text-foreground">
                     {r.examTitle}
                     {r.isFinalExam && <Badge cls="b-red" style={{ marginLeft: 6 }}>🏁 Final</Badge>}
                   </div>
@@ -78,7 +78,7 @@ export default function MyCertificates() {
                     📅 {r.date} · Score: <strong className="text-accent">{r.pct}%</strong> · Grade: <strong>{r.grade}</strong>
                   </div>
                   {r.certId && (
-                    <div className="text-[11px] text-muted mt-[3px] font-mono">
+                    <div className="text-[11px] text-muted mt-0.75 font-mono">
                       Cert ID: {r.certId}
                     </div>
                   )}
@@ -105,9 +105,9 @@ export default function MyCertificates() {
           </div>
           <div className="flex flex-col gap-2 mt-1">
             {pending.map(r => (
-              <div key={r.id} className="flex items-center justify-between px-[14px] py-2.75 bg-surface-2 rounded-[10px] border border-line">
+              <div key={r.id} className="flex items-center justify-between px-3.5 py-2.75 bg-surface-2 rounded-[10px] border border-line">
                 <div>
-                  <div className="font-semibold text-[13px] mb-0.5">{r.examTitle}</div>
+                  <div className="font-semibold text-[13px] mb-0.5 text-foreground">{r.examTitle}</div>
                   <div className="text-xs text-muted">
                     📅 {r.date} · Score: <strong className="text-accent">{r.pct}%</strong> · Grade: <strong>{r.grade}</strong>
                   </div>

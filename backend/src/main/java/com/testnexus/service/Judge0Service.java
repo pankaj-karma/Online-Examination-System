@@ -1,9 +1,8 @@
 package com.testnexus.service;
 
 import com.testnexus.entity.Question;
+import com.testnexus.entity.QuestionTestCase;
 import com.testnexus.repository.QuestionRepository;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,27 +20,25 @@ public class Judge0Service {
     private static final Logger log = LoggerFactory.getLogger(Judge0Service.class);
     private final WebClient.Builder webClientBuilder;
     private final QuestionRepository questionRepository;
-    private final ObjectMapper objectMapper;
 
     @Value("${judge0.base-url:https://ce.judge0.com}") private String judge0BaseUrl;
 
-    public Judge0Service(WebClient.Builder webClientBuilder, QuestionRepository questionRepository, ObjectMapper objectMapper) {
-        this.webClientBuilder = webClientBuilder; this.questionRepository = questionRepository; this.objectMapper = objectMapper;
+    public Judge0Service(WebClient.Builder webClientBuilder, QuestionRepository questionRepository) {
+        this.webClientBuilder = webClientBuilder; this.questionRepository = questionRepository;
     }
 
     public record JudgeResponse(int passed, int total, List<TestResult> results, String error) {}
     public record TestResult(boolean passed, String input, String expectedOutput, String actualOutput, String error, Integer statusId, String statusDescription, boolean hidden) {}
-    private record TestCase(String inp, String exp, boolean hidden) {}
 
     public JudgeResponse runCode(Long questionId, String sourceCode, int languageId) {
         Question question = questionRepository.findById(questionId).orElseThrow(() -> new EntityNotFoundException("Question not found: " + questionId));
-        List<TestCase> testCases = parseTestCases(question.getTestCases());
-        if (testCases.isEmpty()) return new JudgeResponse(0, 0, List.of(), "No test cases defined");
+        List<QuestionTestCase> testCases = question.getTestCases();
+        if (testCases == null || testCases.isEmpty()) return new JudgeResponse(0, 0, List.of(), "No test cases defined");
         List<TestResult> results = new ArrayList<>();
         int passed = 0;
-        for (TestCase tc : testCases) {
-            TestResult result = submitAndPoll(sourceCode, languageId, tc.inp(), tc.exp());
-            results.add(new TestResult(result.passed(), result.input(), result.expectedOutput(), result.actualOutput(), result.error(), result.statusId(), result.statusDescription(), tc.hidden()));
+        for (QuestionTestCase tc : testCases) {
+            TestResult result = submitAndPoll(sourceCode, languageId, tc.getInputText(), tc.getExpectedOutput());
+            results.add(new TestResult(result.passed(), result.input(), result.expectedOutput(), result.actualOutput(), result.error(), result.statusId(), result.statusDescription(), tc.isHidden()));
             if (result.passed()) passed++;
         }
         return new JudgeResponse(passed, testCases.size(), results, null);
@@ -49,22 +46,6 @@ public class Judge0Service {
 
     public JudgeResponse runCodeForGrading(Long questionId, String sourceCode, int languageId) {
         return runCode(questionId, sourceCode, languageId);
-    }
-
-    private String languageIdToLang(int languageId) {
-        return switch (languageId) {
-            case 71 -> "py";
-            case 63 -> "js";
-            case 62 -> "java";
-            case 54 -> "cpp";
-            case 50 -> "c";
-            case 73 -> "rb";
-            case 69 -> "go";
-            case 82 -> "ts";
-            case 70 -> "rs";
-            case 60 -> "php";
-            default -> null;
-        };
     }
 
     private TestResult submitAndPoll(String sourceCode, int languageId, String input, String expectedOutput) {
@@ -195,11 +176,5 @@ public class Judge0Service {
         if (actual == null) actual = "";
         // exact match after normalization
         return expected.equals(actual);
-    }
-
-    private List<TestCase> parseTestCases(String json) {
-        if (json == null || json.isBlank()) return List.of();
-        try { return objectMapper.readValue(json, new TypeReference<List<TestCase>>() {}); }
-        catch (Exception e) { log.warn("Failed to parse test cases: {}", e.getMessage()); return List.of(); }
     }
 }

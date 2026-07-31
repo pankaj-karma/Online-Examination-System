@@ -12,6 +12,8 @@ public class ExamDto {
         private boolean showResult; private boolean showCertificate; private boolean isFinalExam;
         private boolean randomizeQ; private boolean randomizeOpts;
         private boolean webcamEnabled = true; private int maxTabSwitches = 5; private boolean lateJoinCapEnabled = true;
+        private boolean negativeMarking; private double negativeMarkPercent; private double passingMarks;
+        private LocalDateTime scheduledAt;
         private List<Long> mcqQuestionIds; private List<Long> codingQuestionIds;
         private List<Long> sqlQuestionIds; private List<Long> webDevQuestionIds;
         private int randomizeMcqCount; private int randomizeCodingCount;
@@ -33,6 +35,10 @@ public class ExamDto {
         public boolean isWebcamEnabled() { return webcamEnabled; } public void setWebcamEnabled(boolean b) { this.webcamEnabled = b; }
         public int getMaxTabSwitches() { return maxTabSwitches; } public void setMaxTabSwitches(int n) { this.maxTabSwitches = n; }
         public boolean isLateJoinCapEnabled() { return lateJoinCapEnabled; } public void setLateJoinCapEnabled(boolean b) { this.lateJoinCapEnabled = b; }
+        public boolean isNegativeMarking() { return negativeMarking; } public void setNegativeMarking(boolean b) { this.negativeMarking = b; }
+        public double getNegativeMarkPercent() { return negativeMarkPercent; } public void setNegativeMarkPercent(double d) { this.negativeMarkPercent = d; }
+        public double getPassingMarks() { return passingMarks; } public void setPassingMarks(double d) { this.passingMarks = d; }
+        public LocalDateTime getScheduledAt() { return scheduledAt; } public void setScheduledAt(LocalDateTime t) { this.scheduledAt = t; }
         public List<Long> getMcqQuestionIds() { return mcqQuestionIds; } public void setMcqQuestionIds(List<Long> l) { this.mcqQuestionIds = l; }
         public List<Long> getCodingQuestionIds() { return codingQuestionIds; } public void setCodingQuestionIds(List<Long> l) { this.codingQuestionIds = l; }
         public List<Long> getSqlQuestionIds() { return sqlQuestionIds; } public void setSqlQuestionIds(List<Long> l) { this.sqlQuestionIds = l; }
@@ -54,6 +60,9 @@ public class ExamDto {
         private boolean showResult; private boolean showCertificate; private boolean isFinalExam;
         private boolean randomizeQ; private boolean randomizeOpts;
         private boolean webcamEnabled; private int maxTabSwitches; private boolean lateJoinCapEnabled;
+        private boolean negativeMarking; private double negativeMarkPercent; private double passingMarks;
+        private LocalDateTime scheduledAt; private LocalDateTime publishedAt; private LocalDateTime completedAt; private LocalDateTime archivedAt;
+        private String cloneSourceExamId;
         private List<QuestionDto.Response> mcqQ; private List<QuestionDto.Response> codingP;
         private List<QuestionDto.Response> sqlP; private List<QuestionDto.Response> webP;
         private int totalStudents; private Long createdById; private String createdByName;
@@ -79,6 +88,14 @@ public class ExamDto {
             public Builder webcamEnabled(boolean b) { r.webcamEnabled = b; return this; }
             public Builder maxTabSwitches(int n) { r.maxTabSwitches = n; return this; }
             public Builder lateJoinCapEnabled(boolean b) { r.lateJoinCapEnabled = b; return this; }
+            public Builder negativeMarking(boolean b) { r.negativeMarking = b; return this; }
+            public Builder negativeMarkPercent(double d) { r.negativeMarkPercent = d; return this; }
+            public Builder passingMarks(double d) { r.passingMarks = d; return this; }
+            public Builder scheduledAt(LocalDateTime t) { r.scheduledAt = t; return this; }
+            public Builder publishedAt(LocalDateTime t) { r.publishedAt = t; return this; }
+            public Builder completedAt(LocalDateTime t) { r.completedAt = t; return this; }
+            public Builder archivedAt(LocalDateTime t) { r.archivedAt = t; return this; }
+            public Builder cloneSourceExamId(String s) { r.cloneSourceExamId = s; return this; }
             public Builder mcqQ(List<QuestionDto.Response> l) { r.mcqQ = l; return this; }
             public Builder codingP(List<QuestionDto.Response> l) { r.codingP = l; return this; }
             public Builder sqlP(List<QuestionDto.Response> l) { r.sqlP = l; return this; }
@@ -101,6 +118,14 @@ public class ExamDto {
         public boolean isRandomizeQ() { return randomizeQ; } public boolean isRandomizeOpts() { return randomizeOpts; }
         public boolean isWebcamEnabled() { return webcamEnabled; } public int getMaxTabSwitches() { return maxTabSwitches; }
         public boolean isLateJoinCapEnabled() { return lateJoinCapEnabled; }
+        public boolean isNegativeMarking() { return negativeMarking; } public void setNegativeMarking(boolean b) { this.negativeMarking = b; }
+        public double getNegativeMarkPercent() { return negativeMarkPercent; } public void setNegativeMarkPercent(double d) { this.negativeMarkPercent = d; }
+        public double getPassingMarks() { return passingMarks; } public void setPassingMarks(double d) { this.passingMarks = d; }
+        public LocalDateTime getScheduledAt() { return scheduledAt; } public void setScheduledAt(LocalDateTime t) { this.scheduledAt = t; }
+        public LocalDateTime getPublishedAt() { return publishedAt; } public void setPublishedAt(LocalDateTime t) { this.publishedAt = t; }
+        public LocalDateTime getCompletedAt() { return completedAt; } public void setCompletedAt(LocalDateTime t) { this.completedAt = t; }
+        public LocalDateTime getArchivedAt() { return archivedAt; } public void setArchivedAt(LocalDateTime t) { this.archivedAt = t; }
+        public String getCloneSourceExamId() { return cloneSourceExamId; } public void setCloneSourceExamId(String s) { this.cloneSourceExamId = s; }
         public List<QuestionDto.Response> getMcqQ() { return mcqQ; }
         public List<QuestionDto.Response> getCodingP() { return codingP; }
         public List<QuestionDto.Response> getSqlP() { return sqlP; }

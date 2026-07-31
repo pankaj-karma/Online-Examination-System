@@ -81,13 +81,13 @@ public class ExamController {
     @PatchMapping("/{id}/open")
     @PreAuthorize("hasAnyAuthority('ROLE_FACULTY','ROLE_SUPERADMIN')")
     public ResponseEntity<ExamDto.Response> open(@PathVariable Long id, @AuthenticationPrincipal User actor) {
-        return ResponseEntity.ok(examService.setStatus(id, ExamStatus.ACTIVE, actor));
+        return ResponseEntity.ok(examService.setStatus(id, ExamStatus.PUBLISHED, actor));
     }
 
     @PatchMapping("/{id}/close")
     @PreAuthorize("hasAnyAuthority('ROLE_FACULTY','ROLE_SUPERADMIN')")
     public ResponseEntity<ExamDto.Response> close(@PathVariable Long id, @AuthenticationPrincipal User actor) {
-        return ResponseEntity.ok(examService.setStatus(id, ExamStatus.CLOSED, actor));
+        return ResponseEntity.ok(examService.setStatus(id, ExamStatus.COMPLETED, actor));
     }
 
     @PatchMapping("/{id}/toggle-result")
