@@ -48,6 +48,30 @@ public class Judge0Service {
         return runCode(questionId, sourceCode, languageId);
     }
 
+    private String prepareSourceCode(String sourceCode, int languageId, String input) {
+        // Java
+        if (languageId == 62 && sourceCode.contains("class Solution")) {
+            return """
+                    import java.io.*;
+                    public class Main {
+                        public static void main(String[] args) throws Exception {
+
+                            BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
+
+                            int nums = Integer.parseInt(br.readLine());
+
+                            Solution s = new Solution();
+
+                            System.out.print(s.solution(nums));
+                        }
+                    }
+                    """
+                    + "\n"
+                    + sourceCode;
+        }
+        return sourceCode;
+    }
+
     private TestResult submitAndPoll(String sourceCode, int languageId, String input, String expectedOutput) {
         WebClient client = webClientBuilder.baseUrl(judge0BaseUrl)
                 .defaultHeader("Content-Type", "application/json").build();
@@ -55,7 +79,9 @@ public class Judge0Service {
         try {
             Map<String, Object> submission = new HashMap<>();
             // Judge0 CE documented param when using base64: provide base64-encoded strings and set base64_encoded=true in query
-            submission.put("source_code", Base64.getEncoder().encodeToString(sourceCode.getBytes(StandardCharsets.UTF_8)));
+            // submission.put("source_code", Base64.getEncoder().encodeToString(sourceCode.getBytes(StandardCharsets.UTF_8)));
+            String finalSource = prepareSourceCode(sourceCode, languageId, input);
+            submission.put( "source_code", Base64.getEncoder().encodeToString(finalSource.getBytes(StandardCharsets.UTF_8)));
             submission.put("language_id", languageId);
             if (input != null && !input.isBlank()) submission.put("stdin", Base64.getEncoder().encodeToString(input.getBytes(StandardCharsets.UTF_8)));
 

@@ -137,7 +137,7 @@ function WebcamCheck({ state, dispatch }: PhaseProps) {
               <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[13px] shrink-0 ${c.state === 'pass' ? 'bg-emerald-500 text-white' : c.state === 'fail' ? 'bg-red-500 text-white' : 'bg-surface-3 text-faint'}`}>
                 {c.state === 'pass' ? '✓' : c.state === 'fail' ? '✕' : ''}
               </span>
-              <span className={` ${c.state === 'pass' ? 'text-emerald-500' : c.state === 'fail' ? 'text-white' : ' text-faint'}`}>{c.label}</span>
+              <span className={` ${c.state === 'pass' ? 'text-emerald-500' : c.state === 'fail' ? 'text-red-500' : 'text-primary'}`}>{c.label}</span>
             </div>
           ))}
         </div>
@@ -477,11 +477,17 @@ function MCQSection({ state, dispatch }: PhaseProps) {
 // ── CODING ────────────────────────────────────────────────────────────────────
 const LANGS = [{ id: 'python', c: '#3b82f6', lbl: 'Python' }, { id: 'javascript', c: '#f59e0b', lbl: 'JS' }, { id: 'java', c: '#ef4444', lbl: 'Java' }, { id: 'cpp', c: '#8b5cf6', lbl: 'C++' }];
 const CODE_STARTERS: Record<string, string> = {
-  python: 'def solution(nums, target):\n    seen = {}\n    for i, num in enumerate(nums):\n        comp = target - num\n        if comp in seen:\n            return [seen[comp], i]\n        seen[num] = i\n    return []',
-  javascript: 'function solution(nums, target) {\n  const seen = new Map();\n  for (let i = 0; i < nums.length; i++) {\n    const comp = target - nums[i];\n    if (seen.has(comp)) return [seen.get(comp), i];\n    seen.set(nums[i], i);\n  }\n  return [];\n}',
-  java: 'class Solution {\n    public int[] solution(int[] nums, int target) {\n        java.util.Map<Integer,Integer> seen = new java.util.HashMap<>();\n        for (int i = 0; i < nums.length; i++) {\n            int comp = target - nums[i];\n            if (seen.containsKey(comp)) return new int[]{seen.get(comp), i};\n            seen.put(nums[i], i);\n        }\n        return new int[]{};\n    }\n}',
-  cpp: 'class Solution {\npublic:\n    vector<int> solution(vector<int>& nums, int target) {\n        unordered_map<int,int> seen;\n        for (int i = 0; i < (int)nums.size(); i++) {\n            int comp = target - nums[i];\n            if (seen.count(comp)) return {seen[comp], i};\n            seen[nums[i]] = i;\n        }\n        return {};\n    }\n};',
+  python: '# Modify the function parameters or return type if needed.\ndef solution():\n   # Write your code here.\n\n   return "Hello World"',
+  javascript: '/* #Modify the function parameters or return type if needed. */\nfunction solution() {\n  // Write your code here.\n\n  return "Hello World";\n}',
+  java: '/* #Modify the method parameters or return type if needed. */\nclass Solution {\n    public static String solution() {\n        // Write your code here.\n\n        return "Hello World";\n    }\n}',
+  cpp: '/* #Modify the function parameters or return type if needed. */\n#include <string>\nusing namespace std;\nclass Solution {\npublic:\n    string solution() {\n        // Write your code here.\n\n        return "Hello World";\n    }\n};',
 };
+// const CODE_STARTERS: Record<string, string> = {
+//   python: "\n # Modify the function parameters or return type if needed.\ndef solution():\n    pass",
+//   javascript: "/* Write your code here.\n Modify the function parameters or return type if needed. */\nfunction solution() {\n}",
+//   java: "/* Write your code here.\n Modify the method parameters or return type if needed. */\nclass Solution {\n    public static Object solution() {\n    }\n}",
+//   cpp: "/* Write your code here.\n Modify the function parameters or return type if needed. */\nclass Solution {\npublic:\n    auto solution() {\n    }\n};",
+// };
 
 function CodingSection({ state, dispatch }: PhaseProps) {
   const { activeExam: e, cIdx, codeState, codeTestResults, codeLang } = state;
@@ -491,7 +497,9 @@ function CodingSection({ state, dispatch }: PhaseProps) {
   const [runError, setRunError] = useState<string | null>(null);
   const probs = e!.codingP || [], prob = probs[cIdx];
   if (!prob) return null;
-  const cs: CodeStateEntry = codeState[prob.id] || {}, code = (cs[lang] as string) || CODE_STARTERS[lang];
+  const cs: CodeStateEntry = codeState[prob.id] || {};
+  const starter = prob.starterCode?.[lang] ?? CODE_STARTERS[lang];
+  const code = (cs[lang] as string | undefined) ?? starter;
   const trs = codeTestResults[prob.id] || [], allPass = trs.length > 0 && trs.every(t => t === 'pass');
   const runTests = async () => {
     setRunningId(prob.id); setRunError(null);
@@ -529,9 +537,9 @@ function CodingSection({ state, dispatch }: PhaseProps) {
         </div>
         <div className="bg-surface border border-line rounded-2xl flex flex-col overflow-hidden shadow-card">
           <div className="flex items-center justify-between p-2.5 px-3.5 bg-surface-2 border-b border-line">
-            <div className="flex gap-1.25">{LANGS.map(l => <button key={l.id} className={`px-2.5 py-1.25 rounded-[7px] border border-line-strong bg-surface text-muted text-[11px] font-semibold cursor-pointer font-sans inline-flex items-center gap-1 transition-all${lang === l.id ? ' bg-primary text-white border-primary' : ''}`} onClick={() => setLang(l.id)}><div className="w-1.5 h-1.5 rounded-full" style={{ background: l.c }} />{l.lbl}</button>)}</div>
+            <div className="flex gap-1.25">{LANGS.map(l => <button key={l.id} className={`px-2.5 py-1.25 rounded-[7px] border border-line-strong bg-surface text-muted text-[11px] font-semibold cursor-pointer font-sans inline-flex items-center gap-1 transition-all${lang === l.id ? ' bg-primary text-primary border-primary' : ''}`} onClick={() => setLang(l.id)}><div className="w-1.5 h-1.5 rounded-full" style={{ background: l.c }} />{l.lbl}</button>)}</div>
             <div className="flex gap-1.25">
-              <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET_CODE', probId: prob.id, lang, val: CODE_STARTERS[lang] })}>↺</button>
+              <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-foreground border border-line-strong hover:bg-surface-2 hover:border-primary px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => dispatch({ type: 'SET_CODE', probId: prob.id, lang, val: prob.starterCode?.[lang] ?? CODE_STARTERS[lang] })}>↺</button>
               <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-[rgba(224,144,42,.08)] text-warning border border-[rgba(224,144,42,.24)] hover:bg-[rgba(224,144,42,.16)] px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={runningId === prob.id} onClick={runTests}>{runningId === prob.id ? '⟳ Running…' : '▶ Run Tests'}</button>
               <button className={`inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 px-3 py-1.5 text-[11.5px] rounded-lg border disabled:opacity-45 disabled:cursor-not-allowed ${cs.submitted ? 'bg-[rgba(26,166,194,.08)] text-accent border-[rgba(26,166,194,.24)] hover:bg-[rgba(26,166,194,.16)]' : 'bg-(image:--grad) text-white border-transparent shadow-card-lg hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5'}`} disabled={!!cs.submitted} onClick={() => dispatch({ type: 'SUBMIT_CODE', probId: prob.id })}>{cs.submitted ? '✅ Submitted' : '⬆ Submit'}</button>
             </div>

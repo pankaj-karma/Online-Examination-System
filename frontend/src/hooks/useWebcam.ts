@@ -29,7 +29,10 @@ export function useWebcam(examId: number | null | undefined, onViolation?: (kind
   const [camOk, setCamOk] = useState<boolean | null>(null);
   const [faceStatus, setFaceStatus] = useState<UiFaceStatus>('loading');
   const [violations, setViolations] = useState<FaceViolations>({ noFace: 0, multi: 0 });
+  const lastStatusRef = useRef<UiFaceStatus>("loading");
   const checkingRef = useRef(false); // in-flight guard
+  const noFaceCount = useRef(0);
+  const multiFaceCount = useRef(0);
 
   // Request camera only in a proctored context (examId present).
   useEffect(() => {
@@ -80,6 +83,10 @@ export function useWebcam(examId: number | null | undefined, onViolation?: (kind
       if (itvRef.current) {
         clearInterval(itvRef.current);
       }
+      noFaceCount.current = 0;
+      multiFaceCount.current = 0;
+      lastStatusRef.current = "loading";
+      checkingRef.current = false;
     };
   }, [examId]);
 
@@ -135,10 +142,43 @@ export function useWebcam(examId: number | null | undefined, onViolation?: (kind
       try {
         const { faceStatus: real } = await uploadSnapshot(examId, dataUrl);
         const normalized: UiFaceStatus = (real as FaceStatus) === "multi_face" ? "multiple" : (real as UiFaceStatus);
-        setFaceStatus(normalized);
-        drawBox(normalized);
-        if (normalized === 'no_face') setViolations(v => { onViolation?.('noFace'); return { ...v, noFace: v.noFace + 1 }; });
-        else if (normalized === 'multiple') setViolations(v => { onViolation?.('multi'); return { ...v, multi: v.multi + 1 }; });
+        setFaceStatus(prev => (prev === normalized ? prev : normalized));
+        if (lastStatusRef.current !== normalized) {
+          drawBox(normalized);
+          lastStatusRef.current = normalized;
+        }
+        if (normalized === "ok") {
+          noFaceCount.current = 0;
+          multiFaceCount.current = 0;
+        }
+        else if (normalized === "no_face") {
+          noFaceCount.current++;
+          multiFaceCount.current = 0;
+          if (noFaceCount.current >= 2) {
+            setViolations(v => ({
+              ...v,
+              noFace: v.noFace + 1
+            }));
+            queueMicrotask(() => {
+              onViolation?.("noFace");
+            });
+            noFaceCount.current = 0;
+          }
+        }
+        else if (normalized === "multiple") {
+          multiFaceCount.current++;
+          noFaceCount.current = 0;
+          if (multiFaceCount.current >= 2) {
+            setViolations(v => ({
+              ...v,
+              multi: v.multi + 1
+            }));
+            queueMicrotask(() => {
+              onViolation?.("multi");
+            });
+            multiFaceCount.current = 0;
+          }
+        }
       } catch (err) {
         // Skip this check on a network error rather than penalize the student.
         console.warn('[WebcamMonitor] Snapshot check failed:', getErrorMessage(err));
