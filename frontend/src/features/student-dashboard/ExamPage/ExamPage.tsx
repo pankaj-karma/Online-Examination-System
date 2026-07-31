@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useCallback, useState } from 'react';
+import React, { useEffect, useRef, useCallback, useState, useMemo } from 'react';
 import { useAuth } from '../../../context/AuthContext';
 import { fmtTime, getErrorMessage } from '../../../utils/helpers';
 import { setupAntiCheat, MAX_TABS } from '../../../utils/antiCheat';
@@ -482,12 +482,6 @@ const CODE_STARTERS: Record<string, string> = {
   java: '/* #Modify the method parameters or return type if needed. */\nclass Solution {\n    public static String solution() {\n        // Write your code here.\n\n        return "Hello World";\n    }\n}',
   cpp: '/* #Modify the function parameters or return type if needed. */\n#include <string>\nusing namespace std;\nclass Solution {\npublic:\n    string solution() {\n        // Write your code here.\n\n        return "Hello World";\n    }\n};',
 };
-// const CODE_STARTERS: Record<string, string> = {
-//   python: "\n # Modify the function parameters or return type if needed.\ndef solution():\n    pass",
-//   javascript: "/* Write your code here.\n Modify the function parameters or return type if needed. */\nfunction solution() {\n}",
-//   java: "/* Write your code here.\n Modify the method parameters or return type if needed. */\nclass Solution {\n    public static Object solution() {\n    }\n}",
-//   cpp: "/* Write your code here.\n Modify the function parameters or return type if needed. */\nclass Solution {\npublic:\n    auto solution() {\n    }\n};",
-// };
 
 function CodingSection({ state, dispatch }: PhaseProps) {
   const { activeExam: e, cIdx, codeState, codeTestResults, codeLang } = state;
@@ -629,28 +623,34 @@ function SQLSection({ state, dispatch }: PhaseProps) {
 function WebDevSection({ state, dispatch }: PhaseProps) {
   const { activeExam: e, wIdx, webCode } = state;
   const [activeTab, setActiveTab] = useState<'html' | 'css' | 'js'>('html');
-  const [autoRefresh, setAutoRefresh] = useState(false);
-  const iframeRef = useRef<HTMLIFrameElement>(null);
   const probs = e!.webP || [], prob = probs[wIdx];
   if (!prob) return null;
   const def: WebCodeEntry = { html: prob.starterHtml || '', css: '', js: '' };
   const wc = webCode[prob.id] || def, subm = wc.submitted || false;
   const TABS = [{ id: 'html' as const, lbl: 'HTML', c: '#f59e0b' }, { id: 'css' as const, lbl: 'CSS', c: '#3b82f6' }, { id: 'js' as const, lbl: 'JS', c: '#10d9a0' }];
-  const updatePreview = useCallback(() => {
-    if (!iframeRef.current) return;
-    const sTag = 'sc' + 'ript';
-    const html = `<!DOCTYPE html><html><head><style>${wc.css || ''}</style></head><body>${wc.html || ''}<${sTag}>${wc.js || ''}</${sTag}></body></html>`;
-    try {
-      const d = iframeRef.current.contentDocument;
-      if (d) { d.open(); d.write(html); d.close(); }
-    } catch { /* ignore preview render errors */ }
+
+  const previewHtml = useMemo(() => {
+    let html = wc.html || "";
+    html = html.replace(
+      "</head>",
+      `<style>${wc.css || ""}</style></head>`
+    );
+    html = html.replace(
+      "</body>",
+      `<script>
+            try{
+                ${wc.js || ""}
+            }catch(e){
+                document.body.insertAdjacentHTML(
+                    "beforeend",
+                    "<pre style='color:red'>"+e+"</pre>"
+                );
+            }
+        </script></body>`
+    );
+    return html;
   }, [wc]);
-  useEffect(() => { updatePreview(); }, [wc, updatePreview]);
-  useEffect(() => {
-    if (!autoRefresh) return;
-    const interval = setInterval(updatePreview, 2000);
-    return () => clearInterval(interval);
-  }, [autoRefresh, updatePreview]);
+
   return (
     <div className="flex-1 p-5.5 overflow-y-auto pt-3.5">
       <div className="flex items-center gap-1.75 max-w-325 mx-auto mb-3">
@@ -676,11 +676,17 @@ function WebDevSection({ state, dispatch }: PhaseProps) {
           <div className="flex items-center justify-between">
             <div className="text-[13px] font-bold text-foreground">👁 Live Preview</div>
             <div className="flex gap-1.25">
-              <button className={`inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed ${autoRefresh ? 'bg-[rgba(16,217,160,.12)] text-accent border border-[rgba(16,217,160,.24)]' : 'bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary'}`} onClick={() => setAutoRefresh(!autoRefresh)}>{autoRefresh ? '⟳ Auto' : '↺ Refresh'}</button>
+              {/* Auto Refresh */}
+              {/* <button className={`inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed bg-[rgba(16,217,160,.12)] text-accent border border-[rgba(16,217,160,.24)] bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary" onClick={() => setAutoRefresh(!autoRefresh)}>{autoRefresh ? '⟳ Auto' : '↺ Refresh'}</button> */}
             </div>
           </div>
           <div className="flex-1 bg-white rounded-[10px] overflow-hidden border border-line min-h-105">
-            <iframe ref={iframeRef} title="preview" sandbox="allow-scripts" className="w-full h-full min-h-105 border-none" />
+            <iframe
+              title="preview"
+              srcDoc={previewHtml}
+              sandbox="allow-scripts"
+              className="w-full h-full border-none"
+            />
           </div>
         </div>
       </div>
@@ -717,7 +723,7 @@ function ExamResult({ state, dispatch }: PhaseProps) {
     <div className="min-h-screen bg-[linear-gradient(160deg,#eaf3fb,#dceaf6)] dark:bg-[linear-gradient(160deg,#0d121c,#121a28)] flex items-center justify-center p-6"><div className="bg-surface border border-line rounded-[22px] p-8.5 max-w-150 w-full shadow-card-xl">
       {submitReason === 'tabLimit' && <div className="bg-[rgba(249,69,96,0.08)] border border-[rgba(249,69,96,0.2)] rounded-lg px-3.25 py-2 mb-3.5 text-xs text-danger">⚠️ Auto-submitted: {maxTabs} tab switches exceeded.</div>}
       {submitReason === 'time' && <div className="bg-[rgba(245,158,11,0.08)] border border-[rgba(245,158,11,0.2)] rounded-lg px-3.25 py-2 mb-3.5 text-xs text-warning">⏰ Auto-submitted: time ran out.</div>}
-      {(faceViolations.noFace > 0 || faceViolations.multi > 0) && <div className="bg-[rgba(245,158,11,0.08)] border border-[rgba(245,158,11,0.2)] rounded-lg px-3.25 py-2 mb-3 text-xs text-warning">👁 {faceViolations.noFace}× face absent · {faceViolations.multi}× multiple faces</div>}
+      {/* {(faceViolations.noFace > 0 || faceViolations.multi > 0) && <div className="bg-[rgba(245,158,11,0.08)] border border-[rgba(245,158,11,0.2)] rounded-lg px-3.25 py-2 mb-3 text-xs text-warning">👁 {faceViolations.noFace}× face absent · {faceViolations.multi}× multiple faces</div>} */}
       {!showResult
         ? <div className="text-center px-5 py-9"><div className="text-[44px] mb-2.5">🔒</div><div className="font-display text-lg font-extrabold mb-1.75">Results Not Released Yet</div><div className="text-[13px] text-muted">Your instructor has not released results.</div></div>
         : <>
