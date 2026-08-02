@@ -57,7 +57,7 @@ export default function StudentDashboard() {
           return (
             <div key={e.id} className="flex items-center gap-2.75 py-2 border-b border-line">
               <div className={`w-0.75 rounded self-stretch shrink-0 ${a.ok ? 'bg-accent' : 'bg-primary'}`} />
-              <div className="flex-1"><div className="font-semibold text-[13px] text-foreground">{e.title}</div><div className="text-[11px] text-muted">{e.date || 'Open'} · {e.duration}min · {e.mode}</div></div>
+              <div className="flex-1"><div className="font-semibold text-[13px] text-foreground">{e.title}</div><div className="text-[11px] text-muted">{e.date || 'Open'} · {e.duration}min · {e.mode.toUpperCase()}</div></div>
               <Badge cls={a.ok ? 'b-green' : a.status === 'upcoming' ? 'b-blue' : 'b-red'}>{a.ok ? 'Open' : a.status === 'upcoming' ? 'Soon' : 'Closed'}</Badge>
             </div>
           );

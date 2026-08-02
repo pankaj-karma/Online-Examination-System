@@ -86,7 +86,7 @@ export default function ResultPage() {
             <div key={e.id} className="py-3.5 border-b border-line flex items-center gap-3.5">
               <div className="flex-1">
                 <div className="font-semibold text-sm mb-0.75 text-foreground">{e.title}</div>
-                <div className="text-xs text-muted">{e.mode} · {e.duration}m · {e.date || '—'}</div>
+                <div className="text-xs text-muted">{e.mode.toUpperCase()} · {e.duration}min · {e.date || '—'}</div>
                 <div className="flex gap-1.5 mt-1.5 flex-wrap">
                   <Badge cls={e.status === 'closed' ? 'b-red' : a.ok ? 'b-green' : 'b-blue'}>{e.status === 'closed' ? 'Closed' : a.ok ? 'Live' : 'Upcoming'}</Badge>
                   <Badge cls="b-blue">{results.length} submissions</Badge>

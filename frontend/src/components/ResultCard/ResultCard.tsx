@@ -34,7 +34,7 @@ export default function ResultCard({ r, onView }: ResultCardProps) {
       <div className="flex items-center justify-between mb-2.5">
         <div>
           <div className="font-display text-[15px] font-bold">{r.examTitle}</div>
-          <div className="text-xs text-muted mt-0.75">📅 {r.date} · 🕐 {r.time} · {r.mode}</div>
+          <div className="text-xs text-muted mt-0.75">📅 {r.date} · 🕐 {r.time} · {r.mode.toUpperCase()}</div>
         </div>
         {!hidden && (
           <div className="text-right flex items-center gap-2.5">

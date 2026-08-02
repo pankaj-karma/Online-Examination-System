@@ -243,7 +243,7 @@ export default function ExamApprovals() {
               <tr key={e.id} className="hover:bg-[rgba(43,127,184,.03)]">
                 <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground font-semibold">{e.title}</td>
                 <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground text-xs">{e.createdBy || '—'}</td>
-                <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground"><Badge cls="b-purple">{e.mode}</Badge></td>
+                <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground"><Badge cls="b-purple">{e.mode.toUpperCase()}</Badge></td>
                 <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">{STATUS_BADGE[e.status] || <Badge cls="b-blue">{e.status}</Badge>}
                   {e.status === 'rejected' && e.rejectReason && <div className="text-[11px] text-danger mt-1">{e.rejectReason}</div>}
                 </td>

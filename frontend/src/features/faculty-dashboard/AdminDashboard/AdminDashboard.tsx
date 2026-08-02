@@ -130,7 +130,7 @@ export default function AdminDashboard() {
             const a = checkAccess(e);
             return (
               <div key={e.id} className="flex items-center justify-between py-2 border-b border-line">
-                <div><div className="font-semibold text-[13px] text-foreground">{e.title}</div><div className="text-[11px] text-muted">{e.mode} · {e.duration}m</div></div>
+                <div><div className="font-semibold text-[13px] text-foreground">{e.title}</div><div className="text-[11px] text-muted">{e.mode.toUpperCase()} · {e.duration}min</div></div>
                 {e.status === 'pending_approval' ? <Badge cls="b-yellow">Pending Approval</Badge>
                   : e.status === 'rejected' ? <Badge cls="b-red">Rejected</Badge>
                     : <Badge cls={a.ok ? 'b-green' : a.status === 'upcoming' ? 'b-blue' : 'b-red'}>{a.ok ? 'Live' : a.status === 'upcoming' ? 'Soon' : 'Closed'}</Badge>}

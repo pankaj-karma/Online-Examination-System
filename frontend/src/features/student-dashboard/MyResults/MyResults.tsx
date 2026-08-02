@@ -171,7 +171,7 @@ function ExamResultRow({ r, idx, expandedIdx, setExpandedIdx, analysisById, setA
       >
         <div className="flex-1 min-w-0">
           <div className="font-display text-sm font-bold text-foreground whitespace-nowrap overflow-hidden text-ellipsis">{r.examTitle}</div>
-          <div className="text-[11px] text-muted mt-0.75">📅 {r.date} · 🕐 {r.time} · {r.mode}</div>
+          <div className="text-[11px] text-muted mt-0.75">📅 {r.date} · 🕐 {r.time} · {r.mode.toUpperCase()}</div>
         </div>
         <div className="flex items-center gap-2.5 shrink-0">
           {!hidden ? (

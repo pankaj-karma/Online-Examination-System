@@ -102,7 +102,7 @@ export default function Analytics() {
                     <Badge cls="b-green">{analytics.passCount}/{analytics.totalSubmissions} pass</Badge>
                   </div>
                 </div>
-                <div className="text-[11px] text-muted">{exam.mode} · {analytics.totalSubmissions} submissions · {analytics.suspiciousSubmissions} with tab-switch activity</div>
+                <div className="text-[11px] text-muted">{exam.mode.toUpperCase()} · {analytics.totalSubmissions} submissions · {analytics.suspiciousSubmissions} with tab-switch activity</div>
                 <div className="h-1 bg-surface-2 rounded-full overflow-hidden mt-1.5">
                   <div style={{ height: '100%', width: `${analytics.averagePercentage}%`, background: analytics.averagePercentage >= 60 ? 'var(--ac3)' : 'var(--danger)', borderRadius: 99 }} />
                 </div>
@@ -159,7 +159,7 @@ export default function Analytics() {
               <div key={type} className="relative overflow-hidden bg-surface border border-line rounded-2xl p-4.5 shadow-(--shadow-sm) transition-[box-shadow,transform] duration-200 hover:shadow-(--shadow) hover:-translate-y-0.5 after:content-[''] after:absolute after:top-0 after:left-0 after:right-0 after:h-0.75 after:bg-(--sc,var(--ac))" style={{ '--sc': color } as React.CSSProperties}>
                 <div className="font-display text-[28px] font-extrabold leading-none mb-0.75" style={{ color }}>{count}</div>
                 <div className="text-[11px] text-muted">{lbl}</div>
-                {count > 0 && <div className="mt-2 text-[11px] text-muted">{easy}E · {medium}M · {hard}H</div>}
+                {count > 0 && <div className="mt-2 text-[11px] text-muted">{easy} Easy · {medium} Medium · {hard} Hard</div>}
               </div>
             );
           })}

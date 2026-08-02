@@ -262,7 +262,7 @@ export default function ExamConfig() {
                   <tr key={e.id} className="hover:bg-[rgba(43,127,184,.03)]">
                     <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground font-semibold">{e.title}{e.isFinalExam && <Badge cls="b-red" style={{ marginLeft: 6 }}>🏁 Final</Badge>}</td>
                     <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground"><Badge cls="b-purple">{e.mode.toUpperCase()}</Badge></td>
-                    <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">{e.duration}m</td>
+                    <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">{e.duration}min</td>
                     <td className="px-3.5 py-2.5 border-t border-line text-[11px] text-muted font-mono">
                       {e.startTime && e.endTime ? (
                         <>
