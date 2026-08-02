@@ -52,10 +52,13 @@ public class AuthService {
                 new UsernamePasswordAuthenticationToken(req.getEmail(), req.getPassword()));
         User user = (User) auth.getPrincipal();
 
-        // Single Active Session
-        if (userSessionRepository.findByUserId(user.getId()).isPresent()) {
-            throw new UserAlreadyLoggedInException("This account is already logged in on another device.\r\n" + //
-                                "Please log out from the active session before signing in again.");
+        // Single Active Session (Faculty & Student only)
+        // Head Admin is allowed to sign in from multiple devices.
+        if (user.getRole() != Role.ROLE_SUPERADMIN && userSessionRepository.findByUserId(user.getId()).isPresent()) {
+            throw new UserAlreadyLoggedInException(
+                "This account is already logged in on another device.\n" +
+                "Please log out from the active session before signing in again."
+            );
         }
         String sessionId = jwtUtil.generateOpaqueId();
         startNewSession(user, sessionId);
@@ -110,6 +113,12 @@ public class AuthService {
     }
 
     private void startNewSession(User user, String sessionId) {
+        // Faculty & Student -> Single Active Session
+        if (user.getRole() != Role.ROLE_SUPERADMIN) {
+            userSessionRepository.deleteByUserId(user.getId());
+        }
+
+        // Head Admin -> Keep all sessions
         userSessionRepository.save(new UserSession(user.getId(), sessionId, null, null));
     }
 

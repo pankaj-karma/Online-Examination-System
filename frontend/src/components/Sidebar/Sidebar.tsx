@@ -27,6 +27,7 @@ export default function Sidebar() {
   const isFaculty = role === 'faculty';
   const liveCount = exams.filter(e => e.status === 'active' && checkAccess(e).ok).length;
   const pendingApprovals = exams.filter(e => e.status === 'pending_approval').length;
+  const facultyDraftCount = exams.filter( e => e.status === "draft" || e.status === "rejected").length;
 
   const superAdminNav: NavSection[] = [
     { sec: 'Overview', items: [{ id: 'dashboard', ico: 'ti-dashboard', lbl: 'Dashboard' }, { id: 'examapprovals', ico: 'ti-clipboard-check', lbl: 'Exam Approvals', badge: pendingApprovals > 0 ? pendingApprovals : null }, { id: 'exammanagement', ico: 'ti-clipboard-list', lbl: 'Exam Management' }] },
@@ -37,7 +38,7 @@ export default function Sidebar() {
   ];
   const facultyNav: NavSection[] = [
     { sec: 'Overview', items: [{ id: 'dashboard', ico: 'ti-dashboard', lbl: 'Dashboard' }] },
-    { sec: 'Content', items: [{ id: 'questions', ico: 'ti-question-mark', lbl: 'Question Bank' }, { id: 'exams', ico: 'ti-clipboard-list', lbl: 'Exam Config' },  ] },
+    { sec: 'Content', items: [{ id: 'questions', ico: 'ti-question-mark', lbl: 'Question Bank' }, { id: 'exams', ico: 'ti-clipboard-list', lbl: 'Exam Config' }, { id: 'peerapprovals', ico: 'ti-clipboard-check', lbl: 'Exam Approval Center', badge: facultyDraftCount || null }] },
     { sec: 'Monitoring', items: [{ id: 'livemonitor', ico: 'ti-eye', lbl: 'Live Monitor', liveBadge: liveCount > 0 }] },
     { sec: 'Academic', items: [{ id: 'students', ico: 'ti-users', lbl: 'Students' }, { id: 'results', ico: 'ti-chart-bar', lbl: 'Results' }, { id: 'analytics', ico: 'ti-chart-line', lbl: 'Analytics' }] },
     { sec: 'Account', items: [{ id: 'profile', ico: 'ti-user', lbl: 'My Profile' }] },
@@ -45,12 +46,11 @@ export default function Sidebar() {
   const studentNav: NavSection[] = [
     { sec: 'Overview', items: [{ id: 'dashboard', ico: 'ti-dashboard', lbl: 'Dashboard' }, { id: 'profile', ico: 'ti-user', lbl: 'Profile' }] },
     { sec: 'Exam', items: [
-      { id: 'exam', ico: 'ti-pencil', lbl: 'Take Exam', liveBadge: liveCount > 0 },
-      { id: 'myresults', ico: 'ti-chart-bar', lbl: 'My Results', badge: examHistory.length > 0 ? examHistory.length : null },
-      { id: 'examanalysis', ico: 'ti-chart-line', lbl: 'My Analysis', badge: null },
-      { id: 'mycertificates', ico: 'ti-certificate', lbl: 'My Certificates', badge: examHistory.filter(h => h.certificateIssued).length > 0 ? examHistory.filter(h => h.certificateIssued).length : null },
-    ] },
-    { sec: 'Account', items: [{ id: 'chpw', ico: 'ti-lock', lbl: 'Change Password' }] },
+        { id: 'exam', ico: 'ti-pencil', lbl: 'Take Exam', liveBadge: liveCount > 0 },
+        { id: 'myresults', ico: 'ti-chart-bar', lbl: 'My Results', badge: examHistory.length > 0 ? examHistory.length : null },
+        { id: 'examanalysis', ico: 'ti-chart-line', lbl: 'My Analysis', badge: null },
+        { id: 'mycertificates', ico: 'ti-certificate', lbl: 'My Certificates', badge: examHistory.filter(h => h.certificateIssued).length > 0 ? examHistory.filter(h => h.certificateIssued).length : null },
+      ]}, { sec: 'Account', items: [{ id: 'chpw', ico: 'ti-lock', lbl: 'Change Password' }] },
   ];
   const nav = isSuperAdmin ? superAdminNav : isFaculty ? facultyNav : studentNav;
 

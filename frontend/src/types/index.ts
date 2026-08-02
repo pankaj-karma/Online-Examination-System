@@ -139,6 +139,7 @@ export interface Exam {
   completedAt?: string | null;
   archivedAt?: string | null;
   cloneSourceExamId?: string | null;
+  submittedForApprovalAt?: string | null,
   rejectReason?: string | null;
   /** Not a stored backend field — kept optional for ExamApprovals.jsx compatibility. */
   instructions?: string;

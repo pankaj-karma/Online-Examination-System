@@ -677,7 +677,7 @@ function WebDevSection({ state, dispatch }: PhaseProps) {
             <div className="text-[13px] font-bold text-foreground">👁 Live Preview</div>
             <div className="flex gap-1.25">
               {/* Auto Refresh */}
-              {/* <button className={`inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed bg-[rgba(16,217,160,.12)] text-accent border border-[rgba(16,217,160,.24)] bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary" onClick={() => setAutoRefresh(!autoRefresh)}>{autoRefresh ? '⟳ Auto' : '↺ Refresh'}</button> */}
+              {/* <button className={`inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed border-[rgba(16,217,160,.24)] bg-surface text-secondary border hover:bg-surface-2 hover:border-primary" onClick={() => setAutoRefresh(!autoRefresh)}>{autoRefresh ? '⟳ Auto' : '↺ Refresh'}</button> */}
             </div>
           </div>
           <div className="flex-1 bg-white rounded-[10px] overflow-hidden border border-line min-h-105">

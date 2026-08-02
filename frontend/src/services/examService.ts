@@ -14,6 +14,9 @@ export const fetchExams = async (): Promise<Exam[]> => (await apiGet<ExamDto[]>(
 
 export const fetchExamById = async (id: number): Promise<Exam> => mapExamFromBackend(await apiGet<ExamDto>(`/exams/${id}`));
 
+export const fetchFacultyDraftExams = async (): Promise<Exam[]> =>
+  (await apiGet<ExamDto[]>('/exams/drafts')).map(mapExamFromBackend);
+
 export const fetchPendingApproval = async (): Promise<Exam[]> =>
   (await apiGet<ExamDto[]>('/exams/pending-approval')).map(mapExamFromBackend);
 
@@ -36,6 +39,12 @@ export const updateExam = async (id: number, examData: Partial<Exam>, options: E
     const dto = await apiPut<ExamDto>(`/exams/${id}`, mapExamToBackend(examData, options));
     return { success: true, exam: mapExamFromBackend(dto) };
   } catch (err) { return { success: false, error: getErrorMessage(err) }; }
+};
+
+export const selfApproveExam = async (id: number): Promise<ApiResult<{ exam: Exam }>> => {
+  try {
+    return { success: true, exam: mapExamFromBackend(await apiPatch<ExamDto>(`/exams/${id}/self-approve`)), };
+  } catch (err) { return { success: false, error: getErrorMessage(err), }; }
 };
 
 export const submitExamForApproval = async (id: number): Promise<ApiResult<{ exam: Exam }>> => {

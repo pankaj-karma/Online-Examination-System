@@ -74,6 +74,7 @@ export interface ExamDto {
   reviewedByName?: string;
   approvedAt?: string;
   rejectReason?: string | null;
+  submittedForApprovalAt?: string | null;
 }
 
 export interface ResultDto {

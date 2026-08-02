@@ -65,6 +65,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/exams/*/toggle-result").hasAnyAuthority("ROLE_FACULTY", "ROLE_SUPERADMIN")
                 .requestMatchers("/api/exams/*/mcq-questions").hasAnyAuthority("ROLE_FACULTY", "ROLE_SUPERADMIN")
                 // Exam approval: any faculty may approve peer exams, plus Head Admin
+                .requestMatchers("/api/exams/drafts").hasAnyAuthority("ROLE_FACULTY", "ROLE_SUPERADMIN")
+                .requestMatchers("/api/exams/*/self-approve").hasAnyAuthority("ROLE_FACULTY", "ROLE_SUPERADMIN")
                 .requestMatchers("/api/exams/*/approve").hasAnyAuthority("ROLE_FACULTY", "ROLE_SUPERADMIN")
                 .requestMatchers("/api/exams/*/reject").hasAnyAuthority("ROLE_FACULTY", "ROLE_SUPERADMIN")
                 .requestMatchers("/api/exams/pending-approval").hasAnyAuthority("ROLE_FACULTY", "ROLE_SUPERADMIN")

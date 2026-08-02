@@ -67,7 +67,7 @@ export default function LiveMonitor() {
   return (
     <div>
       <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card">
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between pb-4 border-b border-line">
           <div>
             <div className="font-display text-[15px] font-bold text-secondary">🔴 Live Proctoring Monitor</div>
             <div className="text-[11.5px] text-muted mt-0.5">Watch tab-switches, fullscreen exits, and face-check alerts as students take an exam.</div>
@@ -79,7 +79,7 @@ export default function LiveMonitor() {
         {activeExams.length === 0 ? (
           <div className="text-center p-6 text-[13px] text-muted">No exams are currently active.</div>
         ) : (
-          <div className="flex gap-2 flex-wrap">
+          <div className="flex gap-2 flex-wrap pt-4">
             {activeExams.map(e => (
               <button
                 key={e.id}

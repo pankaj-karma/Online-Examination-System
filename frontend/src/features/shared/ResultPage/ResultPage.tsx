@@ -74,7 +74,7 @@ export default function ResultPage() {
       </div>
       {loadError && <div className="text-[12.5px] text-danger mb-3.5">⚠️ {loadError}</div>}
       <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card">
-        <div className="flex items-center justify-between mb-4"><div className="font-display text-[15px] font-bold text-secondary">📋 Exam-wise Results</div></div>
+        <div className="flex items-center justify-between pb-4 border-b border-line"><div className="font-display text-[15px] font-bold text-secondary">📋 Exam-wise Results</div></div>
         {loading && <div className="text-center p-6 text-[13px] text-muted">Loading results…</div>}
         {!loading && visibleExams.length === 0 && <div className="text-center p-6 text-[13px] text-muted">No approved exams yet.</div>}
         {!loading && visibleExams.map(e => {

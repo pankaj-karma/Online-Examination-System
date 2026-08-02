@@ -5,9 +5,7 @@ import { Badge } from '../../../components/Badge/Badge';
 import Modal from '../../../components/Modal/Modal';
 import { downloadExamMCQTemplate, parseMCQWorkbook, type ParsedQuestionsResult } from '../../../utils/bulkQuestions';
 import {
-  createExam, updateExam, deleteExam, closeExam, openExam, submitExamForApproval,
-  toggleExamResult, appendMcqQuestions,
-} from '../../../services/examService';
+  createExam, updateExam, deleteExam, closeExam, openExam, toggleExamResult, appendMcqQuestions, } from '../../../services/examService';
 import { addQuestion } from '../../../services/questionService';
 import type { Exam, ExamMode, MCQQuestion, CodingQuestion, SqlQuestion, WebDevQuestion, ApiResult } from '../../../types';
 import type { Action } from '../../../store/reducer';
@@ -85,7 +83,7 @@ export default function ExamConfig() {
     };
   };
 
-  const persist = async (submitForApproval: boolean) => {
+  const persist = async () => {
     if (!examForm) return;
     setFormErr("");
     const title = examForm.title.trim();
@@ -199,7 +197,7 @@ export default function ExamConfig() {
     }
     setSaving(true);
     const exam = buildExamObj(examForm);
-    const res = editExamId ? await updateExam(editExamId, exam, { submitForApproval }) : await createExam(exam, { submitForApproval });
+    const res = editExamId ? await updateExam(editExamId, exam) : await createExam(exam);
     setSaving(false);
     if (!res.success) { setFormErr(res.error || 'Could not save the exam.'); return; }
     dispatch({
@@ -210,8 +208,7 @@ export default function ExamConfig() {
       },
     });
   };
-  const saveDraft = () => persist(false);
-  const saveExam = () => persist(true);
+  const saveDraft = () => persist();
 
   const runRowAction = async (id: number, fn: (id: number) => Promise<ApiResult<{ exam: Exam }>>) => {
     setBusyId(id);
@@ -296,7 +293,7 @@ export default function ExamConfig() {
                     <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">
                       {e.status === 'pending_approval' && <Badge cls="b-yellow">⏳ Pending</Badge>}
                       {e.status === 'rejected' && <Badge cls="b-red">✕ Rejected</Badge>}
-                      {e.status === 'draft' && <Badge cls="b-blue">✎ Draft</Badge>}
+                      {e.status === 'draft' && <Badge cls="b-blue">📝 Draft</Badge>}
                       {(e.status === 'active' || e.status === 'closed') && <Badge cls="b-green">✓ Approved</Badge>}
                     </td>
                     <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">{closed ? <Badge cls="b-red">Closed</Badge> : e.status === 'draft' ? <Badge cls="b-blue">Draft</Badge> : e.status === 'pending_approval' ? <Badge cls="b-yellow">Pending Approval</Badge> : e.status === 'rejected' ? <Badge cls="b-red">Rejected</Badge> : a.ok ? <Badge cls="b-green">Live</Badge> : a.status === 'upcoming' ? <Badge cls="b-blue">Soon</Badge> : <Badge cls="b-yellow">Expired</Badge>}</td>
@@ -308,9 +305,6 @@ export default function ExamConfig() {
                       )}
                       {(e.status === 'draft' || e.status === 'rejected') && (
                         <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" title="Edit exam" onClick={() => openEdit(e)}>✏️ Edit</button>
-                      )}
-                      {e.status === 'draft' && (
-                        <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={rowBusy} title="Submit for approval" onClick={() => runRowAction(e.id, submitExamForApproval)}>📤 Submit</button>
                       )}
                       {(e.status === "draft" || e.status === "rejected") && (
                         <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" title="Bulk questions (Excel)" onClick={() => dispatch({ type: 'SET', payload: { bulkExamId: e.id } })}><i className="ti ti-table-import" aria-hidden="true" /></button>
@@ -421,13 +415,13 @@ export default function ExamConfig() {
             <textarea className="w-full bg-surface-2 border border-line-strong rounded-[10px] px-3.5 py-2.5 text-foreground font-sans text-[13px] outline-none transition-all duration-200 placeholder:text-faint focus:border-primary focus:bg-surface focus:ring-[3px] focus:ring-[rgba(43,127,184,.12)]" rows={3} value={examForm.instructions || ''} onChange={e => setForm({ instructions: e.target.value })} placeholder="e.g. No negative marking. Calculators are not allowed. Read each question carefully before answering." />
           </div>
           <div className="bg-surface-2 rounded-lg px-3.5 py-3 mb-3 border border-line">
-            <div className="font-semibold text-xs mb-2.25 text-accent">📊 Result &amp; Approval</div>
+            <div className="font-semibold text-xs mb-2.25 text-accent">📊 Exam Settings</div>
             <div className="flex gap-4.5 flex-wrap">
               <label className="flex items-center gap-1.75 cursor-pointer text-[12.5px] text-foreground"><input type="checkbox" checked={examForm.showResult !== false} onChange={e => setForm({ showResult: e.target.checked })} className="w-auto" /> Show result to students</label>
               <label className="flex items-center gap-1.75 cursor-pointer text-[12.5px] text-foreground"><input type="checkbox" checked={!!examForm.isFinalExam} onChange={e => setForm({ isFinalExam: e.target.checked })} className="w-auto" /> Mark as Final Exam</label>
             </div>
             <div className="text-[11.5px] text-muted mt-2 leading-[1.6]">
-              This exam must be approved by the Head Administrator before it becomes available to students.
+              After saving as a draft, continue the approval workflow from the Faculty Approval Center.
             </div>
           </div>
           <div className="bg-surface-2 rounded-lg px-3.5 py-3 mb-3 border border-line">
@@ -469,14 +463,12 @@ export default function ExamConfig() {
                 return (
                   <>
                     <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary w-full justify-center cursor-pointer px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={!examForm.title || saving} onClick={saveDraft}>{saving ? 'Saving…' : '💾 Save as Draft'}</button>
-                    <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 w-full justify-center cursor-pointer px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={!examForm.title || saving} onClick={saveExam}>{saving ? 'Submitting…' : '📤 Resubmit for Approval'}</button>
                   </>
                 );
               }
               return (
                 <>
                   <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary w-full justify-center px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={!examForm.title || saving} onClick={saveDraft}>{saving ? 'Saving…' : editExamId ? '💾 Save Changes' : '💾 Save as Draft'}</button>
-                  <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5 w-full justify-center px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={!examForm.title || saving} onClick={saveExam}>{saving ? 'Submitting…' : '📤 Submit for Approval'}</button>
                 </>
               );
             })()}

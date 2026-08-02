@@ -60,10 +60,26 @@ public class ExamController {
         return ResponseEntity.ok(examService.update(id, req, actor));
     }
 
+    /**
+     * Returns only Draft and Rejected exams created by the logged-in faculty.
+     * Head Admin receives all Draft and Rejected exams.
+     */
+    @GetMapping("/drafts")
+    @PreAuthorize("hasAnyAuthority('ROLE_FACULTY','ROLE_SUPERADMIN')")
+    public ResponseEntity<List<ExamDto.Response>> facultyDrafts(@AuthenticationPrincipal User user) {
+        return ResponseEntity.ok(examService.getFacultyDrafts(user));
+    }
+
     @PatchMapping("/{id}/submit-for-approval")
     @PreAuthorize("hasAnyAuthority('ROLE_FACULTY','ROLE_SUPERADMIN')")
     public ResponseEntity<ExamDto.Response> submitForApproval(@PathVariable Long id, @AuthenticationPrincipal User actor) {
         return ResponseEntity.ok(examService.submitForApproval(id, actor));
+    }
+
+    @PatchMapping("/{id}/self-approve")
+    @PreAuthorize("hasAuthority('ROLE_FACULTY')")
+    public ResponseEntity<ExamDto.Response> selfApprove( @PathVariable Long id, @AuthenticationPrincipal User faculty) {
+        return ResponseEntity.ok(examService.selfApprove(id, faculty));
     }
 
     @PatchMapping("/{id}/approve")

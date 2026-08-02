@@ -108,7 +108,7 @@ export default function SuperAdminDashboard() {
             const totalQuestions = getTotalQuestions(e);
             const totalMarks = getTotalMarks(e);
             return (
-              <div key={e.id} className="py-3 border-b border-line last:border-0">
+              <div key={e.id} className="py-3 border-t border-line">
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1">
                     <div className="font-bold text-[14px] text-foreground">{e.title}</div>
@@ -136,7 +136,7 @@ export default function SuperAdminDashboard() {
         </Card>
         <Card>
           <CardHead title="Quick Actions" />
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 pt-4 border-t border-line">
             <Button variant="secondary" fullWidth onClick={() => dispatch({ type: 'SET', payload: { page: 'faculty' } })}>🧑‍🏫 Manage Faculty</Button>
             <Button variant="secondary" fullWidth onClick={() => dispatch({ type: 'SET', payload: { page: 'students' } })}>🎓 Manage Students</Button>
             <Button variant="secondary" fullWidth onClick={() => dispatch({ type: 'SET', payload: { page: 'examapprovals' } })}>📋 Exam Approvals</Button>

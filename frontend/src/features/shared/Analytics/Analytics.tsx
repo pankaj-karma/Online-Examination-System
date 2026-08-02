@@ -90,7 +90,7 @@ export default function Analytics() {
         </div>
 
         <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card">
-          <div className="flex items-center justify-between mb-4"><div className="font-display text-[15px] font-bold text-secondary">📋 Exam Performance</div></div>
+          <div className="flex items-center justify-between pb-4 border-b border-line"><div className="font-display text-[15px] font-bold text-secondary">📋 Exam Performance</div></div>
           {examStats.length === 0
             ? <div className="text-center p-6 text-muted text-[13px]">No submissions yet.</div>
             : examStats.map(({ exam, analytics }) => (
@@ -140,8 +140,8 @@ export default function Analytics() {
 
       {totalViolations > 0 && (
         <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card">
-          <div className="flex items-center justify-between mb-4"><div className="font-display text-[15px] font-bold text-secondary">⚠️ Proctoring Activity (All Exams)</div></div>
-          <div className="text-[12.5px] text-muted">
+          <div className="flex items-center justify-between pb-4 border-b border-line"><div className="font-display text-[15px] font-bold text-secondary">⚠️ Proctoring Activity (All Exams)</div></div>
+          <div className="text-[12.5px] text-muted pt-4">
             {totalViolations} total tab-switch / face-violation event{totalViolations !== 1 ? 's' : ''} logged across {examStats.length} exam{examStats.length !== 1 ? 's' : ''} with submissions.
           </div>
         </div>

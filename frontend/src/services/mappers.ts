@@ -94,7 +94,7 @@ export function mapExamFromBackend(dto: ExamDto): Exam {
     sqlP: (dto.sqlP || []).map(mapQuestionFromBackend) as SqlQuestion[],
     webP: (dto.webP || []).map(mapQuestionFromBackend) as WebDevQuestion[],
     totalStudents: dto.totalStudents, createdById: dto.createdById, createdBy: dto.createdByName,
-    reviewedById: dto.reviewedById, reviewedBy: dto.reviewedByName, approvedAt: dto.approvedAt, rejectReason: dto.rejectReason,
+    reviewedById: dto.reviewedById, reviewedBy: dto.reviewedByName, approvedAt: dto.approvedAt, submittedForApprovalAt: dto.submittedForApprovalAt, rejectReason: dto.rejectReason,
     allResults: [], // per-exam result rows are fetched separately (GET /api/results/exam/{id}) when a staff page opens them
   };
 }

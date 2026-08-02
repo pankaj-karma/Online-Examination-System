@@ -81,7 +81,7 @@ export default function ExamApprovals() {
   return (
     <div>
       <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card">
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between pb-4 border-b border-line">
           <div>
             <div className="font-display text-[15px] font-bold text-secondary">Exam Approvals</div>
             <div className="text-[11.5px] text-muted mt-0.5">Students can only see &amp; attempt an exam once it's approved.</div>
@@ -106,9 +106,9 @@ export default function ExamApprovals() {
                     <span className="text-muted"> Window: </span><strong>{formatTime(e.startTime)} – {formatTime(e.endTime)}</strong>
                   </div>
                   <div className="flex gap-1.5 mt-2 flex-wrap">
+                    {e.isFinalExam && <Badge cls="b-red">🏁 Final Exam</Badge>}
                     {e.webcamEnabled !== false && <Badge cls="b-green">📷 Webcam</Badge>}
                     <Badge cls='b-yellow'>Results: {e.showResult ? "Visible" : "Hidden"}</Badge>
-                    {e.isFinalExam && <Badge cls="b-red">🏁 Final Exam</Badge>}
                     {e.randomizeQ && <Badge cls="b-blue">🔀 Random Questions</Badge>}
                     {e.randomizeOpts && (<Badge cls="b-blue"> 🔀 Random Options</Badge>)}
                   </div>

@@ -55,7 +55,7 @@ public class ExamService {
     // ---------- Create / Update / Draft-Approval workflow ----------
 
     public ExamDto.Response create(ExamDto.Request req, User author) {
-        ExamStatus status = req.isSubmitForApproval() ? ExamStatus.PENDING_APPROVAL : ExamStatus.DRAFT;
+        ExamStatus status = ExamStatus.DRAFT;
         Exam exam = Exam.builder().title(req.getTitle()).description(req.getDescription()).mode(req.getMode()).duration(req.getDuration())
                 .startTime(req.getStartTime()).endTime(req.getEndTime())
                 .showResult(req.isShowResult()).showCertificate(req.isShowCertificate()).isFinalExam(req.isFinalExam())
@@ -88,7 +88,11 @@ public class ExamService {
         exam.setMcqQuestionIds(toJson(req.getMcqQuestionIds())); exam.setCodingQuestionIds(toJson(req.getCodingQuestionIds()));
         exam.setSqlQuestionIds(toJson(req.getSqlQuestionIds())); exam.setWebDevQuestionIds(toJson(req.getWebDevQuestionIds()));
         exam.setRandomizeMcqCount(req.getRandomizeMcqCount()); exam.setRandomizeCodingCount(req.getRandomizeCodingCount());
-        if (req.isSubmitForApproval()) { exam.setStatus(ExamStatus.PENDING_APPROVAL); exam.setRejectReason(null); }
+        if (exam.getStatus() == ExamStatus.REJECTED) {
+            exam.setReviewedBy(null);
+            exam.setApprovedAt(null);
+            exam.setRejectReason(null);
+        }
         Exam saved = examRepository.save(exam);
         auditLogService.log(actor, "UPDATE", "Exam", saved.getId(), null, saved.getTitle());
         return toResponse(saved, null);
@@ -100,20 +104,43 @@ public class ExamService {
         if (exam.getStatus() != ExamStatus.DRAFT && exam.getStatus() != ExamStatus.REJECTED)
             throw new IllegalStateException("Only DRAFT or REJECTED exams can be submitted for approval");
         exam.setStatus(ExamStatus.PENDING_APPROVAL);
+        exam.setReviewedBy(null);
+        exam.setApprovedAt(null);
         exam.setRejectReason(null);
+        auditLogService.log( actor, "SUBMIT_FOR_APPROVAL", "Exam", exam.getId(), "DRAFT", "PENDING_APPROVAL");
         return toResponse(examRepository.save(exam), null);
     }
 
-    // Any faculty member (peer review) or the Head Admin may approve a pending exam.
+    @Transactional
+    public ExamDto.Response selfApprove(Long id, User actor) {
+        Exam exam = findOrThrow(id);
+        assertOwnerOrSuperAdmin(exam, actor);
+        if (actor.getRole() != Role.ROLE_FACULTY)
+            throw new AccessDeniedException("Only Faculty can self approve Internal Exams.");
+        if (exam.isFinalExam()) 
+            throw new IllegalStateException( "Final Exams must be submitted for Head Admin approval.");
+        if (exam.getStatus() != ExamStatus.DRAFT && exam.getStatus() != ExamStatus.REJECTED) 
+            throw new IllegalStateException( "Only Draft or Rejected exams can be self approved.");
+        String oldStatus = exam.getStatus().name();
+        exam.setStatus(ExamStatus.PUBLISHED);
+        exam.setReviewedBy(actor);
+        exam.setApprovedAt(LocalDateTime.now());
+        exam.setRejectReason(null);
+        auditLogService.log( actor, "SELF_APPROVE", "Exam", exam.getId(), oldStatus, "PUBLISHED");
+        return toResponse(examRepository.save(exam), null);
+    }
+
+    // Head Admin approves Internal and Final exams.
     public ExamDto.Response approve(Long id, User reviewer) {
         Exam exam = findOrThrow(id);
         if (exam.getStatus() != ExamStatus.PENDING_APPROVAL)
             throw new IllegalStateException("Only exams pending approval can be approved");
+        String oldStatus = exam.getStatus().name();
         exam.setStatus(ExamStatus.PUBLISHED);
         exam.setReviewedBy(reviewer);
         exam.setApprovedAt(LocalDateTime.now());
         exam.setRejectReason(null);
-        auditLogService.log(reviewer, "APPROVE", "Exam", exam.getId(), "PENDING_APPROVAL", "PUBLISHED");
+        auditLogService.log(reviewer, "APPROVE", "Exam", exam.getId(), oldStatus, "PUBLISHED");
         return toResponse(examRepository.save(exam), null);
     }
 
@@ -121,10 +148,12 @@ public class ExamService {
         Exam exam = findOrThrow(id);
         if (exam.getStatus() != ExamStatus.PENDING_APPROVAL)
             throw new IllegalStateException("Only exams pending approval can be rejected");
+        String oldStatus = exam.getStatus().name();
         exam.setStatus(ExamStatus.REJECTED);
         exam.setReviewedBy(reviewer);
+        exam.setApprovedAt(null);
         exam.setRejectReason(reason == null || reason.isBlank() ? "No reason provided" : reason);
-        auditLogService.log(reviewer, "REJECT", "Exam", exam.getId(), "PENDING_APPROVAL", "REJECTED: " + exam.getRejectReason());
+        auditLogService.log(reviewer, "REJECT", "Exam", exam.getId(), oldStatus, "REJECTED (" + exam.getRejectReason() + ")");
         return toResponse(examRepository.save(exam), null);
     }
 
@@ -187,6 +216,11 @@ public class ExamService {
     public List<ExamDto.Response> getAllForAdmin(User actor) {
         List<Exam> exams = actor.getRole() == Role.ROLE_SUPERADMIN ? examRepository.findAll() : examRepository.findByCreatedById(actor.getId());
         return exams.stream().map(e -> toResponse(e, null)).toList();
+    }
+
+    public List<ExamDto.Response> getFacultyDrafts(User faculty) {
+        return examRepository.findByCreatedByIdAndStatusIn( faculty.getId(), 
+        List.of( ExamStatus.DRAFT, ExamStatus.REJECTED)).stream().map(e -> toResponse(e, null)).toList();
     }
 
     /** Peer-approval queue: every PENDING_APPROVAL exam, from any faculty (including the viewer's own). */

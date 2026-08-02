@@ -43,9 +43,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         // most recently issued one for this user (a newer login elsewhere replaced it).
         Long userId = jwtUtil.extractUserId(token);
         String tokenSessionId = jwtUtil.extractSessionId(token);
-        boolean sessionStillActive = userSessionRepository.findByUserId(userId)
-                .map(s -> s.getSessionId().equals(tokenSessionId))
-                .orElse(false);
+        boolean sessionStillActive = userSessionRepository.existsByUserIdAndSessionId( userId, tokenSessionId);
         if (!sessionStillActive) {
             filterChain.doFilter(request, response); return;
         }

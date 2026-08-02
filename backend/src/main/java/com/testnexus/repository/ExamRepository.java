@@ -9,7 +9,7 @@ public interface ExamRepository extends JpaRepository<Exam, Long> {
     List<Exam> findByStatus(ExamStatus status);
     List<Exam> findByStatusIn(List<ExamStatus> statuses);
     List<Exam> findByCreatedById(Long facultyId);
-    // Peer-approval queue: any faculty can approve any pending exam, INCLUDING their own by default
-    // (see reducer/FacultyPeerApprovals — approval logic defaults to inclusive, not peer-only).
+    // Returns only Draft and Rejected exams created by this faculty.
+    List<Exam> findByCreatedByIdAndStatusIn(Long facultyId, List<ExamStatus> statuses);
     List<Exam> findByStatusOrderByCreatedAtAsc(ExamStatus status);
 }

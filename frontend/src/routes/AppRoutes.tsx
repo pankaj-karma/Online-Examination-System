@@ -30,6 +30,7 @@ import MyResults from '../features/student-dashboard/MyResults/MyResults';
 import ExamPage from '../features/student-dashboard/ExamPage/ExamPage';
 import ExamManagement from '../features/admin-dashboard/ExamManagement/ExamManagement';
 import MyCertificates from '../features/student-dashboard/MyCertificates/MyCertificates';
+import FacultyApprovalCenter from '../features/faculty-dashboard/FacultyApprovalCenter/FacultyApprovalCenter';
 import LiveMonitor from '../features/shared/LiveMonitor/LiveMonitor';
 
 function StudentExamList() {
@@ -49,13 +50,13 @@ function StudentExamList() {
   };
 
   const active = exams.filter(e => e.status === "active").sort((a, b) => {
-      const diff = getPriority(a) - getPriority(b);
-      if (diff !== 0) return diff;
-      return (
-        new Date(a.startTime || a.date || 0).getTime() -
-        new Date(b.startTime || b.date || 0).getTime()
-      );
-    });
+    const diff = getPriority(a) - getPriority(b);
+    if (diff !== 0) return diff;
+    return (
+      new Date(a.startTime || a.date || 0).getTime() -
+      new Date(b.startTime || b.date || 0).getTime()
+    );
+  });
 
   const formatDate = (value?: string | null) => {
     if (!value) return '--';
@@ -197,6 +198,7 @@ function PageContent() {
     if (page === 'dashboard') return <AdminDashboard />;
     if (page === 'questions') return <QuestionBank />;
     if (page === 'exams') return <ExamConfig />;
+    if (page === 'peerapprovals') return <FacultyApprovalCenter />;
     if (page === 'livemonitor') return <LiveMonitor />;
     if (page === 'results') return <ResultPage />;
     if (page === 'students') return <StudentList />;
