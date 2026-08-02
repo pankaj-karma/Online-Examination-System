@@ -6,7 +6,7 @@ import type { Exam, ExamStatus } from '../../../types';
 
 const STATUS_BADGE: Partial<Record<ExamStatus, React.ReactElement>> = {
   pending_approval: <Badge cls="b-yellow">⏳ Pending Approval</Badge>,
-  active: <Badge cls="b-green">✅ Approved &amp; Live</Badge>,
+  active: <Badge cls="b-green"> Live</Badge>,
   rejected: <Badge cls="b-red">✕ Rejected</Badge>,
   closed: <Badge cls="b-purple">Closed</Badge>,
 };
@@ -238,18 +238,40 @@ export default function ExamApprovals() {
         {others.length === 0 ? (
           <div className="text-center p-6 text-[13px] text-muted">No other exams yet.</div>
         ) : (
-          <div className="overflow-x-auto border border-line rounded-[10px]"><table className="w-full border-collapse"><thead><tr className="bg-surface-2"><th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Title</th><th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Faculty</th><th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Mode</th><th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Status</th></tr></thead>
-            <tbody>{others.map(e => (
-              <tr key={e.id} className="hover:bg-[rgba(43,127,184,.03)]">
-                <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground font-semibold">{e.title}</td>
-                <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground text-xs">{e.createdBy || '—'}</td>
-                <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground"><Badge cls="b-purple">{e.mode.toUpperCase()}</Badge></td>
-                <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">{STATUS_BADGE[e.status] || <Badge cls="b-blue">{e.status}</Badge>}
-                  {e.status === 'rejected' && e.rejectReason && <div className="text-[11px] text-danger mt-1">{e.rejectReason}</div>}
-                </td>
-              </tr>
-            ))}</tbody>
-          </table></div>
+          <div className="overflow-x-auto border border-line rounded-[10px]">
+            <table className="w-full border-collapse">
+              <thead>
+                <tr className="bg-surface-2">
+                  <th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Title</th>
+                  <th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Faculty</th>
+                  <th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Mode</th>
+                  <th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Status</th>
+                  <th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Approval</th>
+                </tr>
+              </thead>
+              <tbody>{others.map(e => (
+                <tr key={e.id} className="hover:bg-[rgba(43,127,184,.03)]">
+                  <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground font-semibold">{e.title}</td>
+                  <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground text-xs">{e.createdBy || '—'}</td>
+                  <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground"><Badge cls="b-purple">{e.mode.toUpperCase()}</Badge></td>
+                  <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">{STATUS_BADGE[e.status] || <Badge cls="b-blue">{e.status}</Badge>}
+                    {e.status === 'rejected' && e.rejectReason && <div className="text-[11px] text-danger mt-1">{e.rejectReason}</div>}
+                  </td>
+                  <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">
+                    {e.status === 'pending_approval' && <Badge cls="b-yellow">⏳ Pending</Badge>}
+                    {e.status === 'rejected' && <Badge cls="b-red">✕ Rejected</Badge>}
+                    {e.status === 'draft' && <Badge cls="b-blue">📝 Draft</Badge>}
+                    {(e.status === "active" || e.status === "closed") && (
+                      e.reviewedById === state.currentUser?.id
+                        ? <Badge cls="b-green">✓ Approved</Badge>
+                        : <Badge cls="b-purple">🟦 Self Approved</Badge>
+                    )}
+                  </td>
+                </tr>
+              ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </div>

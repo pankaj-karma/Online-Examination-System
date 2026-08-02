@@ -200,7 +200,7 @@ function ExamAnalysisBody({ resultSummary, analysis }: { resultSummary: ExamResu
           <Tile icon="⏰" label="Allowed" value={fmtTime(time.allowedSeconds)} color="var(--ac)" />
           <Tile icon="✅" label="Used" value={fmtTime(time.usedSeconds)} color="var(--ac3)" />
           <Tile icon="💨" label="Saved" value={fmtTime(time.savedSeconds)} color="var(--ac2)" />
-          <Tile icon="📐" label="Avg/Question" value={fmtTime(time.avgPerQuestionSeconds)} color="var(--warn)" />
+          {/* <Tile icon="📐" label="Avg/Question" value={fmtTime(time.avgPerQuestionSeconds)} color="var(--warn)" /> */}
         </div>
         {time.perQuestion.length > 0 ? (
           <>

@@ -5,7 +5,8 @@ import { Badge } from '../../../components/Badge/Badge';
 import Modal from '../../../components/Modal/Modal';
 import { downloadExamMCQTemplate, parseMCQWorkbook, type ParsedQuestionsResult } from '../../../utils/bulkQuestions';
 import {
-  createExam, updateExam, deleteExam, closeExam, openExam, toggleExamResult, appendMcqQuestions, } from '../../../services/examService';
+  createExam, updateExam, deleteExam, closeExam, openExam, toggleExamResult, appendMcqQuestions,
+} from '../../../services/examService';
 import { addQuestion } from '../../../services/questionService';
 import type { Exam, ExamMode, MCQQuestion, CodingQuestion, SqlQuestion, WebDevQuestion, ApiResult } from '../../../types';
 import type { Action } from '../../../store/reducer';
@@ -294,7 +295,11 @@ export default function ExamConfig() {
                       {e.status === 'pending_approval' && <Badge cls="b-yellow">⏳ Pending</Badge>}
                       {e.status === 'rejected' && <Badge cls="b-red">✕ Rejected</Badge>}
                       {e.status === 'draft' && <Badge cls="b-blue">📝 Draft</Badge>}
-                      {(e.status === 'active' || e.status === 'closed') && <Badge cls="b-green">✓ Approved</Badge>}
+                      {(e.status === "active" || e.status === "closed") && (
+                        e.reviewedById === state.currentUser?.id
+                          ? <Badge cls="b-purple">🟦 Self Approved</Badge>
+                          : <Badge cls="b-green">✓ Approved</Badge>
+                      )}
                     </td>
                     <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">{closed ? <Badge cls="b-red">Closed</Badge> : e.status === 'draft' ? <Badge cls="b-blue">Draft</Badge> : e.status === 'pending_approval' ? <Badge cls="b-yellow">Pending Approval</Badge> : e.status === 'rejected' ? <Badge cls="b-red">Rejected</Badge> : a.ok ? <Badge cls="b-green">Live</Badge> : a.status === 'upcoming' ? <Badge cls="b-blue">Soon</Badge> : <Badge cls="b-yellow">Expired</Badge>}</td>
                     <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground"><div className="flex flex-wrap gap-1 items-center">

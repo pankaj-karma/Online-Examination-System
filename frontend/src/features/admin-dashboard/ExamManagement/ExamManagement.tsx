@@ -110,7 +110,7 @@ export default function ExamManagement() {
                   <th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Questions</th>
                   <th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Submissions</th>
                   <th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Result</th>
-                  <th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Status</th>
+                  <th className="px-3.5 py-2.5 text-center text-[10px] font-bold text-muted tracking-[.5px] uppercase">Status</th>
                   <th className="px-3.5 py-2.5 text-left text-[10px] font-bold text-muted tracking-[.5px] uppercase">Actions</th>
                 </tr>
               </thead>
@@ -145,7 +145,21 @@ export default function ExamManagement() {
                           {e.showResult !== false ? '👁 Visible' : '🔒 Hidden'}
                         </Badge>
                       </td>
-                      <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground">
+                      <td className="px-3.5 py-2.5 text-[13px] border-t border-line text-foreground text-center">
+                        {(e.status === "active" || e.status === "closed") ? (
+                          e.reviewedById === e.createdById ? (
+                            <Badge cls="b-purple">
+                              🟦 Self Approved
+                            </Badge>
+                          ) : (
+                            <Badge cls="b-green">
+                              ✅ Approved
+                            </Badge>
+                          )
+                        ) : (
+                          "—"
+                        )}
+                        <br />
                         {e.status === 'pending_approval' && <Badge cls="b-yellow">⏳ Pending</Badge>}
                         {e.status === 'rejected' && <Badge cls="b-red">✕ Rejected</Badge>}
                         {e.status === 'draft' && <Badge cls="b-blue">✎ Draft</Badge>}
