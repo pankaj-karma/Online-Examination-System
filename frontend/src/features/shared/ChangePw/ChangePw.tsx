@@ -20,7 +20,7 @@ export default function ChangePw() {
   };
 
   return (
-    <div className="max-w-[480px]">
+    <div className="max-w-120">
       {state.currentUser?.mustChangePassword && (
         <div className="bg-[rgba(224,144,42,0.08)] border border-[rgba(224,144,42,0.24)] rounded-lg px-3.25 py-2.5 mb-3.5 text-[12.5px] text-warning">
           ⚠️ You're still using the default password your Head Admin emailed you. Please set your own password below.
@@ -35,7 +35,7 @@ export default function ChangePw() {
         {err && <div className="bg-[rgba(249,69,96,0.08)] border border-[rgba(249,69,96,0.2)] rounded-lg px-3.25 py-2 mb-3 text-[12.5px] text-danger">⚠️ {err}</div>}
         <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 disabled:opacity-45 disabled:cursor-not-allowed px-4 py-2 text-[13px] rounded-[10px] text-white border border-transparent shadow-card-lg bg-(image:--grad) hover:shadow-[0_6px_18px_rgba(43,127,184,.36)] hover:-translate-y-0.5" onClick={save}>Update Password</button>
       </div>
-      <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card mt-[14px]">
+      <div className="bg-surface border border-line rounded-2xl p-5 mb-4 shadow-card mt-3.5">
         <div className="font-display text-[15px] font-bold text-secondary mb-2.5">Password Requirements</div>
         {['At least 6 characters long', 'Use a mix of letters and numbers', 'Avoid common passwords', 'Do not share your password with anyone'].map(r => (
           <div key={r} className="flex items-center gap-1.75 py-1.5 text-sm text-muted">

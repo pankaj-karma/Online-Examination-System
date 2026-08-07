@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useReducer, useEffect, useRef, useState, type ReactNode } from 'react';
 import { reducer, INIT_STATE, type AppState, type Action } from '../store/reducer';
-import data from '../data/data.json';
+// import data from '../data/data.json';
 import { hasStoredSession, getStoredSessionUser, logout as authLogout } from '../services/authService';
 import { fetchExams, fetchAllQuestions } from '../services/examService';
 import { fetchMyResults } from '../services/resultService';
@@ -19,22 +19,22 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 // Fallback content shown only until the first real fetch resolves (or if that
 // fetch fails, e.g. backend not running) — never persisted, never authoritative.
-const sampleMCQ = [...data.initMCQ] as unknown as Question[];
-const sampleExam: Exam = {
-  id: 1001, title: 'Sample Aptitude Test', mode: 'mcq', duration: 30,
-  date: '', startTime: '', endTime: '',
-  showResult: true, isFinalExam: false, status: 'active', allResults: [],
-  webcamEnabled: true, maxTabSwitches: 5, randomizeQ: false, randomizeOpts: false,
-  mcqQ: sampleMCQ as never[], codingP: [], sqlP: [], webP: [],
-};
+// const sampleMCQ = [...data.initMCQ] as unknown as Question[];
+// const sampleExam: Exam = {
+//   id: 1001, title: 'Sample Aptitude Test', mode: 'mcq', duration: 30,
+//   date: '', startTime: '', endTime: '',
+//   showResult: true, isFinalExam: false, status: 'active', allResults: [],
+//   webcamEnabled: true, maxTabSwitches: 5, randomizeQ: false, randomizeOpts: false,
+//   mcqQ: sampleMCQ as never[], codingP: [], sqlP: [], webP: [],
+// };
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const storedSession = hasStoredSession() ? getStoredSessionUser() : null;
 
   const initState: AppState = {
     ...INIT_STATE,
-    allQ: [...data.initMCQ, ...data.initCoding, ...data.initSQL, ...data.initWebDev] as unknown as Question[],
-    exams: [sampleExam],
+    // allQ: [...data.initMCQ, ...data.initCoding, ...data.initSQL, ...data.initWebDev] as unknown as Question[],
+    // exams: [sampleExam],
     users: [],
     theme: ((typeof localStorage !== 'undefined' && localStorage.getItem('testnexus_theme')) || 'light') as AppState['theme'],
     // Restore a previous session immediately (optimistic) — real data is fetched right after mount.

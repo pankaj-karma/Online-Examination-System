@@ -210,8 +210,8 @@ export default function ExamManagement() {
               This will permanently remove the exam and all student submissions. This cannot be undone.
             </div>
             <div className="flex gap-2 justify-center">
-              <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-[rgba(224,69,94,.08)] text-danger border border-[rgba(224,69,94,.22)] hover:bg-[rgba(224,69,94,.16)] disabled:opacity-45 disabled:cursor-not-allowed" disabled={busyId === deleteId} onClick={doDelete}>{busyId === deleteId ? 'Deleting…' : 'Yes, Delete'}</button>
-              <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => setDeleteId(null)}>Cancel</button>
+              <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-[rgba(224,69,94,.08)] text-danger border border-[rgba(224,69,94,.22)] hover:bg-[rgba(224,69,94,.16)] cursor-pointer px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" disabled={busyId === deleteId} onClick={doDelete}>{busyId === deleteId ? 'Deleting…' : 'Yes, Delete'}</button>
+              <button className="inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary cursor-pointer px-3 py-1.5 text-[11.5px] rounded-lg disabled:opacity-45 disabled:cursor-not-allowed" onClick={() => setDeleteId(null)}>Cancel</button>
             </div>
           </div>
         </div>
