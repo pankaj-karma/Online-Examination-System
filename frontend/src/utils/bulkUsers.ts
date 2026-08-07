@@ -59,14 +59,10 @@ export function downloadUserTemplate(role: Role, existingUsers: User[] = []): vo
 }
 
 export interface ParsedUserRow {
-  id: string;
   name: string;
   email: string;
   password: string;
   role: Role;
-  mustChangePassword: boolean;
-  canEditProfile: boolean;
-  createdAt: string;
   roll?: string;
   branch?: string;
   dept?: string;
@@ -108,14 +104,10 @@ export async function parseUserWorkbook(file: File, role: Role, existingUsers: U
 
     const password = String(r['Password (leave blank for default)'] ?? '').trim() || DEFAULT_PASSWORD;
     const user: ParsedUserRow = {
-      id: 'u' + Date.now() + '_' + i,
       name: name || email.split('@')[0],
       email,
       password,
       role,
-      mustChangePassword: true,
-      canEditProfile: false,
-      createdAt: new Date().toISOString(),
       ...(isStudent
         ? { roll: String(r['Roll No.'] ?? '').trim(), branch: String(r['Branch'] ?? '').trim() }
         : { dept: String(r['Department'] ?? '').trim(), subject: String(r['Subject'] ?? '').trim() }),

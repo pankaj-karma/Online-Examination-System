@@ -195,6 +195,8 @@ const validateDescription = (text: string, field = "Description") => {
     return `${field} is required.`;
   if (trim(text).length < 10)
     return `${field} must contain at least 10 characters.`;
+  if (trim(text).length > 5000)
+    return `${field} cannot exceed 5000 characters.`;
   return "";
 };
 
@@ -203,6 +205,8 @@ const validateTopic = (topic: string) => {
     return "Topic is required.";
   if (trim(topic).length < 2)
     return "Topic is too short.";
+  if (trim(topic).length > 80)
+    return `${topic} cannot exceed 80 characters.`;
   return "";
 };
 
@@ -212,6 +216,8 @@ const validateMCQOptions = (opts: string[]) => {
       return `Option ${String.fromCharCode(65 + i)} is required.`;
     if (trim(opts[i]).length < 1)
       return `Option ${String.fromCharCode(65 + i)} cannot be empty.`;
+    if (trim(opts[i]).length > 50)
+      return `Option ${String.fromCharCode(65 + i)} cannot exceed 50 characters.`;
   }
   const lower = opts.map(x => trim(x).toLowerCase());
   if (new Set(lower).size !== lower.length)
@@ -464,7 +470,7 @@ function QuestionModal({ dispatch, type }: { dispatch: Dispatch; type: string })
         {mcqF.opts.map((o, i) => (
           <div className="mb-3.5" key={i}><label className="block text-[11.5px] text-muted mb-1.5 font-semibold tracking-[.2px]">Option {String.fromCharCode(65 + i)}{mcqF.ans === i ? ' ✓' : ''}</label>
             <div className="flex gap-1.5 items-center">
-              <input className="w-full bg-surface-2 border border-line-strong rounded-[10px] px-3.5 py-2.5 text-foreground font-sans text-[13px] outline-none transition-all duration-200 placeholder:text-faint focus:border-primary focus:bg-surface focus:ring-[3px] focus:ring-[rgba(43,127,184,.12)]" value={o} onChange={e => { const opts = [...mcqF.opts]; opts[i] = e.target.value; setMcqF({ ...mcqF, opts }); }} />
+              <input className="w-full bg-surface-2 border border-line-strong rounded-[10px] px-3.5 py-2.5 text-foreground font-sans text-[13px] outline-none transition-all duration-200 placeholder:text-faint focus:border-primary focus:bg-surface focus:ring-[3px] focus:ring-[rgba(43,127,184,.12)]" maxLength={50} value={o} onChange={e => { const opts = [...mcqF.opts]; opts[i] = e.target.value; setMcqF({ ...mcqF, opts }); }} />
               <button className={`inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 disabled:opacity-45 disabled:cursor-not-allowed px-3 py-1.5 text-[11.5px] rounded-lg ${mcqF.ans === i ? 'bg-[rgba(26,166,194,.08)] text-accent border border-[rgba(26,166,194,.24)] hover:bg-[rgba(26,166,194,.16)]' : 'bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary'}`} onClick={() => setMcqF({ ...mcqF, ans: i })}>✓</button>
             </div>
           </div>
@@ -662,13 +668,13 @@ function EditMCQ({ orig, dispatch }: { orig: MCQQuestion; dispatch: Dispatch }) 
 
   return <>
     <ModalError err={err} />
-    <div className="mb-3.5"><label className="block text-[11.5px] text-muted mb-1.5 font-semibold tracking-[.2px]">Subject / Topic</label><input className="w-full bg-surface-2 border border-line-strong rounded-[10px] px-3.5 py-2.5 text-foreground font-sans text-[13px] outline-none transition-all duration-200 placeholder:text-faint focus:border-primary focus:bg-surface focus:ring-[3px] focus:ring-[rgba(43,127,184,.12)]" value={f.subj || ''} onChange={e => setF({ ...f, subj: e.target.value })} /></div>
-    <div className="mb-3.5"><label className="block text-[11.5px] text-muted mb-1.5 font-semibold tracking-[.2px]">Question</label><textarea className="w-full bg-surface-2 border border-line-strong rounded-[10px] px-3.5 py-2.5 text-foreground font-sans text-[13px] outline-none transition-all duration-200 placeholder:text-faint focus:border-primary focus:bg-surface focus:ring-[3px] focus:ring-[rgba(43,127,184,.12)]" rows={3} value={f.q || ''} onChange={e => setF({ ...f, q: e.target.value })} /></div>
+    <div className="mb-3.5"><label className="block text-[11.5px] text-muted mb-1.5 font-semibold tracking-[.2px]">Subject / Topic</label><input className="w-full bg-surface-2 border border-line-strong rounded-[10px] px-3.5 py-2.5 text-foreground font-sans text-[13px] outline-none transition-all duration-200 placeholder:text-faint focus:border-primary focus:bg-surface focus:ring-[3px] focus:ring-[rgba(43,127,184,.12)]" maxLength={80} value={f.subj || ''} onChange={e => setF({ ...f, subj: e.target.value })} /></div>
+    <div className="mb-3.5"><label className="block text-[11.5px] text-muted mb-1.5 font-semibold tracking-[.2px]">Question</label><textarea className="w-full bg-surface-2 border border-line-strong rounded-[10px] px-3.5 py-2.5 text-foreground font-sans text-[13px] outline-none transition-all duration-200 placeholder:text-faint focus:border-primary focus:bg-surface focus:ring-[3px] focus:ring-[rgba(43,127,184,.12)]" maxLength={5000} rows={3} value={f.q || ''} onChange={e => setF({ ...f, q: e.target.value })} /></div>
     {f.opts.map((o, i) => (
       <div className="mb-3.5" key={i}>
         <label className="block text-[11.5px] text-muted mb-1.5 font-semibold tracking-[.2px]">Option {String.fromCharCode(65 + i)}{f.ans === i ? ' ✓' : ''}</label>
         <div className="flex gap-1.5 items-center">
-          <input className="w-full bg-surface-2 border border-line-strong rounded-[10px] px-3.5 py-2.5 text-foreground font-sans text-[13px] outline-none transition-all duration-200 placeholder:text-faint focus:border-primary focus:bg-surface focus:ring-[3px] focus:ring-[rgba(43,127,184,.12)]" value={o} onChange={e => { const opts = [...f.opts]; opts[i] = e.target.value; setF({ ...f, opts }); }} />
+          <input className="w-full bg-surface-2 border border-line-strong rounded-[10px] px-3.5 py-2.5 text-foreground font-sans text-[13px] outline-none transition-all duration-200 placeholder:text-faint focus:border-primary focus:bg-surface focus:ring-[3px] focus:ring-[rgba(43,127,184,.12)]" maxLength={50} value={o} onChange={e => { const opts = [...f.opts]; opts[i] = e.target.value; setF({ ...f, opts }); }} />
           <button className={`inline-flex items-center gap-1.5 font-sans font-semibold whitespace-nowrap select-none transition-all duration-150 disabled:opacity-45 disabled:cursor-not-allowed px-3 py-1.5 text-[11.5px] rounded-lg ${f.ans === i ? 'bg-[rgba(26,166,194,.08)] text-accent border border-[rgba(26,166,194,.24)] hover:bg-[rgba(26,166,194,.16)]' : 'bg-surface text-secondary border border-line-strong hover:bg-surface-2 hover:border-primary'}`} onClick={() => setF({ ...f, ans: i })}>✓</button>
         </div>
       </div>
